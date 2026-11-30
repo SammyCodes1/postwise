@@ -1,0 +1,122 @@
+import Link from "next/link";
+import { SubmitButton } from "@/components/client";
+import { DraftStatusBadge } from "@/components/draft-badges";
+import { btn, Card, EmptyState, Field, FlashMessages, input, Notice, PageHeader } from "@/components/ui";
+import { configured } from "@/lib/env";
+import { flash } from "@/lib/page";
+import { getAppSession } from "@/lib/session";
+import { formatInTz } from "@/lib/time";
+import type { Draft, Format, Pillar } from "@/lib/types";
+import { createManualDraft, generateAction } from "./actions";
+
+export const metadata = { title: "Drafts" };
+
+const GROUPS: { title: string; statuses: Draft["status"][] }[] = [
+  { title: "Needs your review", statuses: ["drafted", "needs_proof", "ready", "idea", "failed"] },
+  { title: "Approved & scheduled", statuses: ["approved", "scheduled"] },
+  { title: "Published", statuses: ["published"] },
+  { title: "Rejected", statuses: ["rejected"] },
+];
+
+export default async function DraftsPage({ searchParams }: PageProps<"/dashboard/drafts">) {
+  const f = flash(await searchParams);
+  const s = await getAppSession();
+  let drafts: Draft[] = [];
+  let pillars: Pillar[] = [];
+  let formats: Format[] = [];
+  const tz = s.mode === "live" ? s.profile.timezone : "Africa/Lagos";
+  if (s.mode === "live") {
+    const [d, p, fm] = await Promise.all([
+      s.supabase.from("drafts").select("*").eq("user_id", s.user.id).order("created_at", { ascending: false }).limit(200),
+      s.supabase.from("pillars").select("*").eq("user_id", s.user.id).eq("active", true),
+      s.supabase.from("formats").select("*").order("key"),
+    ]);
+    drafts = (d.data ?? []) as Draft[];
+    pillars = (p.data ?? []) as Pillar[];
+    formats = (fm.data ?? []) as Format[];
+  }
+  const freshNeeded = f.error?.includes("fresh angle");
+
+  return (
+    <>
+      <PageHeader title="Drafts" description="Daily ideas rotate across your pillars and formats (no repeats within 14 days). Every claim is fact-checked; you approve what goes out." />
+      <FlashMessages {...f} />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title="Get today's idea" description="Postwise picks a pillar, format and topic with the rotation rules, then writes 2 variants in your voice.">
+          {!configured.gemini() && (
+            <div className="mb-3">
+              <Notice kind="warning">AI drafting needs GEMINI_API_KEY. You can still write drafts yourself and run the offline fact-check.</Notice>
+            </div>
+          )}
+          <form action={generateAction} className="space-y-3">
+            <Field label={freshNeeded ? "Your fresh angle (required)" : "Fresh angle (optional)"} hint="A recent win, a mistake, a question your audience asked…">
+              <input name="fresh_angle" className={input} required={freshNeeded} placeholder="What I learned migrating our API to Postgres" />
+            </Field>
+            <SubmitButton className={btn.primary} pendingText="Writing 2 variants and fact-checking…">
+              Draft 2 variants
+            </SubmitButton>
+          </form>
+        </Card>
+        <Card title="Write your own" description="Your words, our fact-check and scheduling.">
+          <form action={createManualDraft} className="space-y-3">
+            <input name="hook" className={input} placeholder="Hook (first line)" />
+            <textarea name="body" rows={4} className={input} placeholder="Body" required />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <select name="pillar_id" className={input} defaultValue="">
+                <option value="">Pillar (optional)</option>
+                {pillars.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <select name="format_id" className={input} defaultValue="">
+                <option value="">Format (optional)</option>
+                {formats.map((fm) => (
+                  <option key={fm.id} value={fm.id}>
+                    {fm.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <SubmitButton className={btn.secondary}>Create and fact-check</SubmitButton>
+          </form>
+        </Card>
+      </div>
+
+      <div className="mt-6 space-y-6">
+        {GROUPS.map((g) => {
+          const items = drafts.filter((d) => g.statuses.includes(d.status));
+          if (g.title === "Rejected" && items.length === 0) return null;
+          return (
+            <section key={g.title}>
+              <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
+                {g.title} ({items.length})
+              </h2>
+              {items.length === 0 ? (
+                <EmptyState title="Nothing here yet" />
+              ) : (
+                <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+                  {items.map((d) => (
+                    <li key={d.id}>
+                      <Link href={`/dashboard/drafts/${d.id}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-medium text-slate-900">{d.hook || d.body.slice(0, 80) || "(empty)"}</p>
+                          <p className="truncate text-xs text-slate-500">{d.topic_text ?? ""}</p>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs text-slate-500">
+                          {d.scheduled_for && <span>{formatInTz(d.scheduled_for, tz)}</span>}
+                          <DraftStatusBadge draft={d} />
+                        </div>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </>
+  );
+}
