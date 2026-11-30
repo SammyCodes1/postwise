@@ -1,0 +1,60 @@
+// Central place to read configuration. Never log or render values from here;
+// only booleans ("is this configured?") leave this module for the UI.
+
+function has(v: string | undefined): v is string {
+  return typeof v === "string" && v.trim().length > 0;
+}
+
+export const env = {
+  appUrl: () => (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, ""),
+  supabaseUrl: () => process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+  supabaseAnonKey: () => process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "",
+  serviceRoleKey: () => process.env.SUPABASE_SERVICE_ROLE_KEY ?? "",
+  linkedinClientId: () => process.env.LINKEDIN_CLIENT_ID ?? "",
+  linkedinClientSecret: () => process.env.LINKEDIN_CLIENT_SECRET ?? "",
+  linkedinApiVersion: () => process.env.LINKEDIN_API_VERSION || "202611",
+  tokenKey: () => process.env.TOKEN_ENCRYPTION_KEY ?? "",
+  geminiKey: () => process.env.GEMINI_API_KEY ?? "",
+  geminiFast: () => process.env.GEMINI_MODEL_FAST || "gemini-2.5-flash-lite",
+  geminiStrong: () => process.env.GEMINI_MODEL_STRONG || "gemini-2.5-flash",
+  geminiEmbed: () => process.env.GEMINI_EMBED_MODEL || "gemini-embedding-001",
+  githubToken: () => process.env.GITHUB_TOKEN ?? "",
+  cronSecret: () => process.env.CRON_SECRET ?? "",
+  paystackSecret: () => process.env.PAYSTACK_SECRET_KEY ?? "",
+  paystackPlanCreator: () => process.env.PAYSTACK_PLAN_CREATOR ?? "",
+  paystackPlanPro: () => process.env.PAYSTACK_PLAN_PRO ?? "",
+  resendKey: () => process.env.RESEND_API_KEY ?? "",
+  emailFrom: () => process.env.EMAIL_FROM ?? "",
+  cmAnalyticsEnabled: () => process.env.FEATURE_CM_ANALYTICS === "true",
+};
+
+export const configured = {
+  supabase: () => has(process.env.NEXT_PUBLIC_SUPABASE_URL) && has(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
+  serviceRole: () => configured.supabase() && has(process.env.SUPABASE_SERVICE_ROLE_KEY),
+  linkedin: () => has(process.env.LINKEDIN_CLIENT_ID) && has(process.env.LINKEDIN_CLIENT_SECRET) && has(process.env.TOKEN_ENCRYPTION_KEY),
+  gemini: () => has(process.env.GEMINI_API_KEY),
+  paystack: () => has(process.env.PAYSTACK_SECRET_KEY),
+  email: () => has(process.env.RESEND_API_KEY) && has(process.env.EMAIL_FROM),
+  cron: () => has(process.env.CRON_SECRET),
+};
+
+export type ConfigStatus = Record<keyof typeof configured, boolean>;
+
+export function configStatus(): ConfigStatus {
+  return {
+    supabase: configured.supabase(),
+    serviceRole: configured.serviceRole(),
+    linkedin: configured.linkedin(),
+    gemini: configured.gemini(),
+    paystack: configured.paystack(),
+    email: configured.email(),
+    cron: configured.cron(),
+  };
+}
+
+export class NotConfiguredError extends Error {
+  constructor(public readonly feature: string) {
+    super(`${feature} is not configured yet. Add the keys from .env.example to .env.local.`);
+    this.name = "NotConfiguredError";
+  }
+}

@@ -1,0 +1,3 @@
+# False positives: import statements matched by linkedin-client-* rules
+src/lib/linkedin/cm-analytics.ts:linkedin-client-secret:2
+src/lib/services/publish.ts:linkedin-client-id:3
