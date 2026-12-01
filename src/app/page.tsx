@@ -1,7 +1,9 @@
 import { BadgeCheck, CalendarClock, Check, FileSearch, KeyRound, Mic, ShieldAlert, ShieldCheck, Sparkles, UserCheck, X } from "lucide-react";
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { Badge, ButtonLink, cx, Eyebrow, surface } from "@/components/ui";
-import { PLANS, type PlanId } from "@/lib/plans";
+import { connection } from "next/server";
+import { BetaIncluded } from "@/components/beta";
+import { isFreeBeta, PLANS, type PlanId } from "@/lib/plans";
 
 const steps = [
   { icon: Mic, title: "Teach it your voice", body: "Paste a few past posts and import your LinkedIn profile. Postwise learns your hooks, rhythm and the words you never use." },
@@ -17,10 +19,12 @@ const principles = [
   { icon: ShieldAlert, title: "Safety first", body: "Daily caps (1 by default), a Pause everything switch, automatic pause on API errors, and a full audit trail." },
 ];
 
-export default function Home() {
+export default async function Home() {
+  await connection(); // read FREE_BETA at request time, not build time
+  const beta = isFreeBeta();
   return (
     <>
-      <SiteHeader />
+      <SiteHeader pricingLabel={beta ? "Free beta" : "Pricing"} />
       <main>
         <section className="hero-glow">
           <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-20 pt-16 lg:grid-cols-[1.05fr_1fr] lg:pt-24">
@@ -42,7 +46,7 @@ export default function Home() {
                   See how it works
                 </ButtonLink>
               </div>
-              <p className="mt-5 text-sm text-muted">Free plan · no card · official LinkedIn sign-in</p>
+              <p className="mt-5 text-sm text-muted">{beta ? "Free during beta · no card · official LinkedIn sign-in" : "Free plan · no card · official LinkedIn sign-in"}</p>
             </div>
 
             <div className="relative animate-rise [animation-delay:120ms]" aria-label="Example: a draft being fact-checked">
@@ -168,6 +172,22 @@ export default function Home() {
         </section>
 
         <section id="pricing" className="scroll-mt-16 border-t border-line bg-card/60 py-16">
+          {beta ? (
+          <div className="mx-auto max-w-4xl px-6">
+            <div className="text-center">
+              <Badge color="green">Beta</Badge>
+              <h2 className="mt-3 font-display text-3xl font-semibold text-ink">Free during beta</h2>
+              <p className="mx-auto mt-2 max-w-xl text-sm text-muted">Every feature is unlocked for everyone while Postwise is in beta. No card, no trial clock. You&apos;ll get plenty of notice before any paid plans start.</p>
+            </div>
+            <div className={cx(surface, "mt-8 p-6 ring-2 ring-accent sm:p-8")}>
+              <BetaIncluded />
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
+                <p className="text-sm text-ink-2">Same rules as always: you approve every post, and nothing goes out on its own.</p>
+                <ButtonLink href="/login">Join the free beta</ButtonLink>
+              </div>
+            </div>
+          </div>
+          ) : (
           <div className="mx-auto max-w-6xl px-6">
             <h2 className="text-center font-display text-3xl font-semibold text-ink">Simple pricing</h2>
             <p className="mt-2 text-center text-sm text-muted">Billed in Naira through Paystack. Prices shown in USD for reference.</p>
@@ -205,6 +225,7 @@ export default function Home() {
               })}
             </div>
           </div>
+          )}
         </section>
       </main>
       <SiteFooter />

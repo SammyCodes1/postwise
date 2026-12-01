@@ -8,6 +8,7 @@ import { sampleList } from "@/lib/sample";
 import { getAppSession } from "@/lib/session";
 import { reconnectReminderDue } from "@/lib/safety";
 import { nowMs } from "@/lib/time";
+import { isFreeBeta } from "@/lib/plans";
 
 export default async function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
   const s = await getAppSession();
@@ -98,7 +99,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
         <div className="mt-auto hidden space-y-3 lg:block">
           <div className="rounded-xl border border-dashed border-line-strong p-3 text-xs text-muted">
             <div className="flex items-center justify-between">
-              <span className="font-semibold capitalize text-ink-2">{s.mode === "live" ? `${s.profile.plan} plan` : "Preview"}</span>
+              <span className="font-semibold capitalize text-ink-2">{isFreeBeta() ? "Free beta" : s.mode === "live" ? `${s.profile.plan} plan` : "Preview"}</span>
               <Link href="/dashboard/settings#billing" className="font-semibold text-accent-ink hover:underline">
                 Plan
               </Link>

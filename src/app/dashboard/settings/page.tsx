@@ -6,7 +6,8 @@ import { ThemeSelect } from "@/components/theme";
 import { LinkedInProfileCard } from "@/components/linkedin-profile-card";
 import { flash } from "@/lib/page";
 import { getLinkedInProfile, type StoredLinkedInProfile } from "@/lib/services/profile";
-import { PLANS, planOf, type PlanId } from "@/lib/plans";
+import { isFreeBeta, PLANS, planOf, type PlanId } from "@/lib/plans";
+import { BetaIncluded } from "@/components/beta";
 import { getAppSession } from "@/lib/session";
 import { formatInTz } from "@/lib/time";
 import type { Connection } from "@/lib/types";
@@ -57,7 +58,8 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
   }
   const profile = s.mode === "live" ? s.profile : null;
   const tz = profile?.timezone ?? "Africa/Lagos";
-  const plan = planOf(profile?.plan);
+  const beta = isFreeBeta();
+  const plan = planOf(profile?.plan, beta);
 
   return (
     <>
@@ -187,6 +189,14 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
         </div>
 
         <div id="billing">
+          {beta ? (
+          <Card icon={<CreditCard />} title="Plan & billing" actions={<Badge color="green">Free beta</Badge>}>
+            <p className="mb-4 text-sm text-ink-2">
+              <strong className="text-ink">You&apos;re on the free beta, everything is unlocked.</strong> No card, no charge. A few fair-use caps keep AI costs sane while we&apos;re in beta.
+            </p>
+            <BetaIncluded compact />
+          </Card>
+          ) : (
           <Card icon={<CreditCard />} title="Plan & billing" description="Paystack subscriptions, billed in Naira.">
             <p className="mb-3 text-sm">
               Current plan: <Badge color="blue">{plan.label}</Badge> {sub && <span className="text-muted">({sub.status}{sub.current_period_end ? `, renews ${formatInTz(sub.current_period_end, tz, { timeStyle: undefined })}` : ""})</span>}
@@ -209,12 +219,13 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
                 </form>
               ))}
             </div>
+          </Card>
+          )}
             {sub?.status === "active" && (
               <form action={manageSubscription} className="mt-3">
                 <SubmitButton className={btn.secondary}>Manage or cancel subscription</SubmitButton>
               </form>
             )}
-          </Card>
         </div>
 
         <Card id="data" icon={<Database />} title="Your data" description="Export everything we store about you, or delete it all.">

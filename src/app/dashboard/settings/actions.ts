@@ -6,7 +6,7 @@ import { configured, env } from "@/lib/env";
 import { attempt, runAndRedirect, str } from "@/lib/flash";
 import { buildAuthorizeUrl, SHARE_SCOPES } from "@/lib/linkedin/api";
 import { getManageLink, initializeSubscription } from "@/lib/paystack";
-import { planOf, type PlanId } from "@/lib/plans";
+import { isFreeBeta, planOf, type PlanId } from "@/lib/plans";
 import { deleteUserAccount } from "@/lib/services/account";
 import { disconnect } from "@/lib/services/linkedin";
 import { requireUser } from "@/lib/session";
@@ -72,6 +72,7 @@ export async function disconnectLinkedIn() {
 export async function startCheckout(fd: FormData) {
   const url = await attempt(`${P}#billing`, async () => {
     const { user, profile } = await requireUser();
+    if (isFreeBeta()) throw new Error("Postwise is free during the beta, so there's nothing to buy yet.");
     if (!configured.paystack()) throw new Error("Billing isn't configured yet (PAYSTACK_SECRET_KEY).");
     const plan = str(fd, "plan") as PlanId;
     const planCode = plan === "pro" ? env.paystackPlanPro() : plan === "creator" ? env.paystackPlanCreator() : "";
@@ -89,6 +90,7 @@ export async function manageSubscription() {
     const { supabase, user } = await requireUser();
     const { data } = await supabase.from("subscriptions").select("provider_ref").eq("user_id", user.id).eq("status", "active").order("updated_at", { ascending: false }).limit(1).maybeSingle();
     if (!data?.provider_ref) throw new Error("No active subscription found.");
+    if (!configured.paystack()) throw new Error("Billing isn't configured yet (PAYSTACK_SECRET_KEY).");
     const link = await getManageLink(env.paystackSecret(), data.provider_ref);
     if (!link) throw new Error("Couldn't get a management link from Paystack.");
     return link;

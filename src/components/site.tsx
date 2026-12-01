@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ThemeToggle } from "./theme";
 import { ButtonLink, Logo } from "./ui";
 
-export function SiteHeader() {
+export function SiteHeader({ pricingLabel = "Pricing" }: { pricingLabel?: string } = {}) {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-paper/85 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3.5">
@@ -14,7 +14,7 @@ export function SiteHeader() {
             How it works
           </Link>
           <Link href="/#pricing" className="hidden rounded-lg px-3 py-2 font-medium text-ink-2 hover:text-ink sm:block">
-            Pricing
+            {pricingLabel}
           </Link>
           <ThemeToggle compact />
           <ButtonLink href="/login" variant="ghost">

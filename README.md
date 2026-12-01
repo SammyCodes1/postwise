@@ -28,7 +28,7 @@ You add sources: GitHub repos, your résumé or notes, links. Postwise breaks th
 | Scheduler | Supabase `pg_cron` → `/api/publish-due` every minute, daily cap, kill switch, audit log, copy-paste mode |
 | Analytics | Manual stats check-in (+24h etc.), best-time suggestions from *your* data, weekly report + PNG card |
 | Co-pilot | Paste in comments → classify + draft replies (copy only); outreach drafts for people *you* pick (copy only, never sent) |
-| Billing | Paystack subscriptions (Free / Creator / Pro), plan limits, manage link |
+| Billing | Paystack subscriptions (Free / Creator / Pro), plan limits, manage link. `FREE_BETA=true` switches everyone to a free beta plan with fair-use caps (no Paystack needed) |
 | Account | Consent record, JSON export, delete account |
 | Interface ("Proof Press") | Light and dark themes (follows your device, toggle in the top bar or Settings → Appearance), Ctrl/⌘+K command palette, draft workbench with inline claim highlights + live LinkedIn preview (desktop/mobile, "…see more" fold), gate stepper (profile check → fact-check → approve), drag-to-reschedule calendar with undo, Today dashboard with streak heatmap and charts from your logged stats, keyboard shortcuts on the draft page (A approve, R re-check, J/K next/previous), toasts with undo for reject/delete. Animations are plain CSS and switch off under `prefers-reduced-motion`. |
 | CM analytics | Community Management API snapshots (+1h/+3h/+24h) behind `FEATURE_CM_ANALYTICS=false` (off by default) |
@@ -158,6 +158,7 @@ $b = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]:
 | `PAYSTACK_PLAN_CREATOR` / `PAYSTACK_PLAN_PRO` | Paystack → Products → Plans → create monthly plans → copy `PLN_...` codes | for billing |
 | `RESEND_API_KEY` / `EMAIL_FROM` | https://resend.com (verified domain) | optional (reminder and report emails) |
 | `FEATURE_CM_ANALYTICS` / `LINKEDIN_CM_CLIENT_*` | separate CM app, once approved | optional, off |
+| `FREE_BETA` | `true` = everyone gets the free beta plan (everything unlocked, fair-use caps: 1 post/day, 5 research runs/week, 100 AI calls/week, 30 co-pilot/month); Paystack upgrades hidden. Unset or `false` = normal Free/Creator/Pro + Paystack | optional, off unless `true` |
 
 ### 5. OpenAI (optional)
 

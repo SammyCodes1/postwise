@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { configured, env } from "@/lib/env";
 import { mapPaystackEvent, verifyPaystackSignature, type PaystackEvent } from "@/lib/paystack";
-import { planOf } from "@/lib/plans";
+import { basePlan } from "@/lib/plans";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Paystack webhook: verify HMAC-SHA512 signature, then update subscription + plan.
@@ -47,7 +47,7 @@ export async function POST(req: Request) {
   const newPlan = upd.grantsPlan ? (upd.plan ?? null) : "free";
   if (newPlan) {
     const { data: prof } = await admin.from("profiles").select("daily_post_cap").eq("id", userId).single();
-    await admin.from("profiles").update({ plan: newPlan, daily_post_cap: Math.min(prof?.daily_post_cap ?? 1, planOf(newPlan).maxDailyPosts) }).eq("id", userId);
+    await admin.from("profiles").update({ plan: newPlan, daily_post_cap: Math.min(prof?.daily_post_cap ?? 1, basePlan(newPlan).maxDailyPosts) }).eq("id", userId);
     await admin.from("audit_log").insert({ user_id: userId, actor: "system", action: "billing." + evt.event, target: upd.providerRef, detail: { plan: newPlan, status: upd.status } });
   }
   return NextResponse.json({ ok: true });
