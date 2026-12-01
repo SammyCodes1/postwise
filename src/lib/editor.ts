@@ -142,3 +142,22 @@ export function checkQuickEdit(before: string, after: string): { ok: true } | { 
   if (newTags.length) return { ok: false, reason: "The rewrite cited facts your draft didn't, so it was discarded." };
   return { ok: true };
 }
+
+export type DraftColumn = "review" | "blocked" | "scheduled" | "published" | "rejected";
+export const COLUMNS: { key: DraftColumn; title: string; hint: string }[] = [
+  { key: "review", title: "Needs your review", hint: "Both checks passed or still running" },
+  { key: "blocked", title: "Blocked", hint: "Fix a claim or the profile fit" },
+  { key: "scheduled", title: "Approved & scheduled", hint: "Approved by you" },
+  { key: "published", title: "Published", hint: "Live on LinkedIn" },
+  { key: "rejected", title: "Rejected", hint: "Restore any time" },
+];
+
+/** Board column for a draft. "Blocked" = a failed/warned fact-check or a profile mismatch. */
+export function draftColumn(d: GateDraft, hasProfile: boolean): DraftColumn {
+  if (d.status === "rejected") return "rejected";
+  if (d.status === "published") return "published";
+  if (d.status === "approved" || d.status === "scheduled") return "scheduled";
+  if (d.status === "failed" || d.factcheck_status === "fail" || d.factcheck_status === "warn" || d.status === "needs_proof") return "blocked";
+  if (hasProfile && d.profile_check && d.profile_check !== "aligned") return "blocked";
+  return "review";
+}

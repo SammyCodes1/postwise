@@ -168,12 +168,12 @@ export function Skeleton({ className }: { className?: string }) {
   return <div className={cx("skeleton", className)} aria-hidden />;
 }
 
-export function Meter({ value, max, label, tone = "accent" }: { value: number; max: number; label?: ReactNode; tone?: "accent" | "proof" }) {
-  const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
+export function Meter({ value, max, label, tone = "accent" }: { value: number; max: number | null; label?: ReactNode; tone?: "accent" | "proof" }) {
+  const pct = max && max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
   return (
     <div>
       {label && <div className="mb-1 flex justify-between text-xs text-muted">{label}</div>}
-      <div className="h-1.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={max}>
+      <div className="h-1.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={max ?? undefined}>
         <div className={cx("h-full rounded-full transition-[width] duration-500", pct >= 100 ? "bg-bad" : tone === "proof" ? "bg-proof-strong" : "bg-accent")} style={{ width: `${pct}%` }} />
       </div>
     </div>

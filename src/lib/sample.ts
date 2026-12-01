@@ -160,3 +160,27 @@ export function sampleScheduled(id: string, now: number): Draft | null {
 export function sampleList(now: number): Draft[] {
   return [...SAMPLE_IDS.map((id) => sampleDraft(id).draft).reverse(), ...SCHEDULED.map((s) => scheduledSample(s, now))];
 }
+
+/**
+ * Preview-only post history with hand-logged stats, so the dashboard and analytics charts
+ * can be explored without an account. Every screen that uses it labels it "Sample data".
+ */
+export function sampleActivity(now: number): import("./activity").ActivityPost[] {
+  const pillars = ["Backend craft", "Building in public", "Postgres"];
+  const hooks = ["I rewrote my job queue in Postgres.", "Return the error the client can act on.", "Shipped v2 of my scheduler.", "Why I stopped adding caches first.", "SKIP LOCKED, explained in one post."];
+  const offsets = [1, 3, 4, 7, 9, 11, 14, 16, 18, 21, 23, 25, 29, 32, 36, 39, 43, 47, 50, 54];
+  return offsets.map((o, i) => {
+    const d = new Date(now - o * 86_400_000);
+    d.setUTCHours([7, 11, 7, 16][i % 4], 30, 0, 0);
+    const imp = 900 + ((i * 7919) % 1400) + (offsets.length - i) * 60;
+    return {
+      publishedAt: d.toISOString(),
+      hook: hooks[i % hooks.length],
+      pillar: pillars[i % pillars.length],
+      impressions: i % 6 === 5 ? null : imp,
+      reactions: Math.round(imp * 0.03),
+      comments: Math.round(imp * 0.006),
+      reshares: Math.round(imp * 0.002),
+    };
+  });
+}

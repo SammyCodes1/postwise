@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { SideNav } from "@/components/nav";
-import { TopBarSlot } from "@/components/topbar";
+import { CommandPalette, PaletteTrigger, type PaletteData } from "@/components/command-palette";
 import { Sparkles } from "lucide-react";
 import { ThemeToggle } from "@/components/theme";
 import { btn, Logo, Notice } from "@/components/ui";
@@ -62,11 +62,20 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
   }
 
   let reviewCount = 0;
+  const palette: PaletteData = { drafts: [], sources: [] };
   if (s.mode === "live") {
-    const { count } = await s.supabase.from("drafts").select("id", { count: "exact", head: true }).eq("user_id", s.user.id).in("status", ["drafted", "needs_proof", "ready"]);
+    const [{ count }, { data: recent }, { data: srcs }] = await Promise.all([
+      s.supabase.from("drafts").select("id", { count: "exact", head: true }).eq("user_id", s.user.id).in("status", ["drafted", "needs_proof", "ready"]),
+      s.supabase.from("drafts").select("id, hook, body, status").eq("user_id", s.user.id).neq("status", "rejected").order("updated_at", { ascending: false }).limit(40),
+      s.supabase.from("sources").select("id, title").eq("user_id", s.user.id).order("created_at", { ascending: false }).limit(30),
+    ]);
     reviewCount = count ?? 0;
+    palette.drafts = (recent ?? []).map((d) => ({ id: d.id, label: d.hook || d.body.slice(0, 80), status: d.status }));
+    palette.sources = (srcs ?? []).map((x) => ({ id: x.id, label: x.title }));
   } else {
-    reviewCount = sampleList(nowMs()).filter((d) => ["drafted", "needs_proof", "ready"].includes(d.status)).length;
+    const list = sampleList(nowMs());
+    reviewCount = list.filter((d) => ["drafted", "needs_proof", "ready"].includes(d.status)).length;
+    palette.drafts = list.map((d) => ({ id: d.id, label: d.hook, status: d.status }));
   }
   const name = s.mode === "live" ? (s.profile.display_name ?? s.user.email ?? "You") : "Preview";
 
@@ -75,7 +84,8 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-card focus:px-3 focus:py-2">
         Skip to content
       </a>
-      <aside className="border-b border-line bg-card/50 px-4 py-4 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-b-0 lg:border-r lg:py-6">
+      <div className="border-b border-line bg-card/50 lg:border-b-0 lg:border-r">
+      <aside className="px-4 py-4 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:py-6">
         <div className="mb-4 flex items-center justify-between lg:mb-7 lg:px-2">
           <Link href="/dashboard" aria-label="Postwise home">
             <Logo />
@@ -97,11 +107,12 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
           </div>
         </div>
       </aside>
+      </div>
       <div className="min-w-0">
         <header className="sticky top-0 z-30 border-b border-line bg-paper/85 backdrop-blur">
           <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-8">
-            <TopBarSlot />
-            <span className="flex-1" />
+            <PaletteTrigger />
+            <span className="hidden flex-1 md:block" />
             <div className="hidden lg:block">
               <ThemeToggle compact />
             </div>
@@ -123,6 +134,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
           <div>{children}</div>
         </main>
       </div>
+      <CommandPalette data={palette} />
     </div>
   );
 }
