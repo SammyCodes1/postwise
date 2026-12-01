@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { configured, NotConfiguredError } from "../env";
-import { embed, generateJson } from "../ai/gemini";
+import { embed, generateJson } from "../ai/openai";
 import { DRAFT_SYSTEM, IDEAS_SYSTEM, factsBlock, voiceBlock } from "../ai/prompts";
 import { fromPgVector, lexicalEmbedding, cosine, toPgVector } from "../embeddings";
 import { pickNext, type Candidate, type RotationEntry } from "../rotation";
@@ -11,6 +11,8 @@ import { extractFactTags, stripFactTags } from "../factcheck/heuristic";
 import type { Format, Pillar, Profile } from "../types";
 import { assertWithinLimit, recordLlm } from "../usage";
 import { runDraftFactCheck } from "./factcheck";
+import { getLinkedInProfile, runProfileCheck } from "./profile";
+import { profileBlock } from "../profile";
 
 const DAY = 86_400_000;
 
@@ -50,14 +52,15 @@ type Idea = { pillar: string; format: string; topic: string };
 
 /** Generate one idea through the rotation engine and draft 2 variants (plan §5.3). */
 export async function generateDrafts(supabase: SupabaseClient, profile: Profile, opts: { freshAngle?: string } = {}) {
-  if (!configured.gemini()) throw new NotConfiguredError("Gemini (AI drafting)");
+  if (!configured.ai()) throw new NotConfiguredError("OpenAI (AI drafting)");
   await assertWithinLimit(supabase, profile, "draft");
 
-  const [{ data: pillars }, { data: formats }, { data: facts }, { data: voice }] = await Promise.all([
+  const [{ data: pillars }, { data: formats }, { data: facts }, { data: voice }, liProfile] = await Promise.all([
     supabase.from("pillars").select("*").eq("user_id", profile.id).eq("active", true),
     supabase.from("formats").select("*").eq("requires_media", false),
     supabase.from("source_facts").select("id, fact_text, fact_type").eq("user_id", profile.id).order("user_confirmed", { ascending: false }).limit(200),
     supabase.from("voice_profiles").select("*").eq("user_id", profile.id).maybeSingle(),
+    getLinkedInProfile(supabase, profile.id),
   ]);
   const P = (pillars ?? []) as Pillar[];
   const F = (formats ?? []) as Format[];
@@ -71,7 +74,7 @@ export async function generateDrafts(supabase: SupabaseClient, profile: Profile,
   } else {
     const r = await generateJson<{ ideas: Idea[] }>({
       system: IDEAS_SYSTEM,
-      prompt: `PILLARS: ${P.map((p) => `${p.name}${p.description ? ` (${p.description})` : ""}`).join("; ")}\nFORMATS: ${F.map((f) => f.key).join(", ")}\n${factsBlock(allFacts.slice(0, 40))}`,
+      prompt: `${profileBlock(liProfile)}\nPILLARS: ${P.map((p) => `${p.name}${p.description ? ` (${p.description})` : ""}`).join("; ")}\nFORMATS: ${F.map((f) => f.key).join(", ")}\n${factsBlock(allFacts.slice(0, 40))}`,
       temperature: 0.9,
     });
     await recordLlm(supabase, profile.id, "draft");
@@ -126,6 +129,7 @@ export async function generateDrafts(supabase: SupabaseClient, profile: Profile,
         tone: voice?.tone,
         samples: nearestSamples,
       }),
+      profileBlock(liProfile),
       factsBlock(topFacts),
     ].join("\n\n"),
   });
@@ -160,6 +164,7 @@ export async function generateDrafts(supabase: SupabaseClient, profile: Profile,
   // The prompt-local [F#] citations become stable fact ids for the checker
   for (const [i, d] of (inserted ?? []).entries()) {
     await runDraftFactCheck(supabase, profile.id, d.id, { citedFactIds: variants[i]?.cited ?? [] });
+    await runProfileCheck(supabase, profile.id, d.id);
   }
   return { ok: true as const, draftIds: (inserted ?? []).map((d) => d.id), topic: cand.topicText };
 }

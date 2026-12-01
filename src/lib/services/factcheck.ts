@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { configured } from "../env";
-import { generateJson } from "../ai/gemini";
+import { generateJson } from "../ai/openai";
 import { CLAIMS_SYSTEM, VERIFY_SYSTEM } from "../ai/prompts";
 import { createAdminClient } from "../supabase/admin";
 import { gate } from "../factcheck/gate";
@@ -44,7 +44,7 @@ export async function checkText(
   opts: { useLlm?: boolean; citedFactIds?: string[] } = {},
 ): Promise<CheckedClaim[]> {
   const { facts, ctx } = await loadFactContext(supabase, userId);
-  const useLlm = (opts.useLlm ?? true) && configured.gemini();
+  const useLlm = (opts.useLlm ?? true) && configured.ai();
   const tagged = extractFactTags(text);
   const clean = stripFactTags(text);
 

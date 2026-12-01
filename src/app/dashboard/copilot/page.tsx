@@ -35,9 +35,9 @@ export default async function CopilotPage({ searchParams }: PageProps<"/dashboar
     <>
       <PageHeader title="Co-pilot" description="Paste-in helpers for comments and outreach. Postwise drafts; you copy and post. Nothing is read from or sent to LinkedIn automatically." />
       <FlashMessages {...f} />
-      {!configured.gemini() && (
+      {!configured.ai() && (
         <div className="mb-4">
-          <Notice kind="warning">Reply and comment drafts need GEMINI_API_KEY. Comment labels still work offline.</Notice>
+          <Notice kind="warning">Reply and comment drafts need OPENAI_API_KEY. Comment labels still work offline.</Notice>
         </div>
       )}
       <div className="grid gap-4 xl:grid-cols-2">

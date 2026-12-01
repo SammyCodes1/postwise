@@ -7,5 +7,5 @@ export async function giveConsent(formData: FormData) {
   const { supabase, user } = await requireUser();
   await supabase.from("profiles").update({ consented_at: new Date().toISOString() }).eq("id", user.id);
   await supabase.from("audit_log").insert({ user_id: user.id, actor: "user", action: "consent.given", target: "terms+privacy" });
-  redirect("/dashboard/voice?ok=Welcome!%20Start%20by%20teaching%20Postwise%20your%20voice.");
+  redirect("/dashboard/onboarding?ok=Thanks!%20Next%3A%20import%20your%20LinkedIn%20profile%20below.#linkedin-profile");
 }

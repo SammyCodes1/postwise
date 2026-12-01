@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { configured, env } from "../env";
-import { embed, generateJson } from "../ai/gemini";
+import { embed, generateJson } from "../ai/openai";
 import { EXTRACT_FACTS_SYSTEM } from "../ai/prompts";
 import { toPgVector } from "../embeddings";
 import { fetchReadme, fetchRepos, repoFacts, type FactDraft } from "../sources/github";
@@ -15,7 +15,7 @@ async function insertFacts(supabase: SupabaseClient, userId: string, sourceId: s
   const rows = [];
   let embedded = 0;
   for (const f of facts) {
-    const vec = configured.gemini() && embedded < 50 ? await embed(f.fact_text, "RETRIEVAL_DOCUMENT") : null;
+    const vec = configured.ai() && embedded < 50 ? await embed(f.fact_text) : null;
     if (vec) embedded++;
     rows.push({ ...f, user_id: userId, source_id: sourceId, user_confirmed: confirmed, embedding: vec ? toPgVector(vec) : null });
   }
@@ -58,7 +58,7 @@ export async function importResume(supabase: SupabaseClient, profile: Profile, f
   const pages = (Array.isArray(text) ? text : [text]).map((t) => String(t));
 
   let facts: FactDraft[] = [];
-  if (configured.gemini()) {
+  if (configured.ai()) {
     try {
       const r = await generateJson<{ facts: FactDraft[] }>({
         system: EXTRACT_FACTS_SYSTEM,

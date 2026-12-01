@@ -128,7 +128,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/dashbo
                   ))}
                   <SubmitButton className={btn.primary}>Save</SubmitButton>
                 </form>
-                {configured.gemini() && (
+                {configured.ai() && (
                   <form action={ocrStats} className="mt-3 flex flex-wrap items-center gap-2 text-sm">
                     <input type="hidden" name="publication_id" value={p.id} />
                     <input type="hidden" name="checkpoint" value={suggested} />

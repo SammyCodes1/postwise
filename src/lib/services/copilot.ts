@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { configured } from "../env";
-import { generateJson } from "../ai/gemini";
+import { generateJson } from "../ai/openai";
 import { COMMENT_SYSTEM, OUTREACH_SYSTEM, factsBlock, voiceBlock } from "../ai/prompts";
 import { classifyCommentHeuristic, type CommentLabel } from "../copilot";
 import type { Profile } from "../types";
@@ -24,7 +24,7 @@ export async function assistComment(supabase: SupabaseClient, profile: Profile, 
   let label: CommentLabel = classifyCommentHeuristic(input.comment);
   let replies: string[] = [];
   let note: string | null = null;
-  if (configured.gemini()) {
+  if (configured.ai()) {
     await assertWithinLimit(supabase, profile, "copilot");
     const ctx = await voiceAndFacts(supabase, profile.id);
     const r = await generateJson<{ label: CommentLabel; replies: string[] }>({
@@ -44,7 +44,7 @@ export async function assistComment(supabase: SupabaseClient, profile: Profile, 
     }
     replies = checked;
   } else {
-    note = "AI replies need GEMINI_API_KEY. The label below comes from the offline classifier.";
+    note = "AI replies need OPENAI_API_KEY. The label below comes from the offline classifier.";
   }
   const { data, error } = await supabase
     .from("comment_assists")
@@ -65,7 +65,7 @@ export async function assistComment(supabase: SupabaseClient, profile: Profile, 
 
 /** Paste-in outreach: comment drafts for someone else's post. Copy-only. */
 export async function draftOutreach(supabase: SupabaseClient, profile: Profile, input: { postText: string; targetId?: string }) {
-  if (!configured.gemini()) throw new Error("Outreach drafts need GEMINI_API_KEY.");
+  if (!configured.ai()) throw new Error("Outreach drafts need OPENAI_API_KEY.");
   await assertWithinLimit(supabase, profile, "copilot");
   const ctx = await voiceAndFacts(supabase, profile.id);
   const r = await generateJson<{ comments: string[] }>({

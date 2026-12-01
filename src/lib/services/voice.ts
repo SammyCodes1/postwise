@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { configured } from "../env";
-import { generateJson } from "../ai/gemini";
+import { generateJson } from "../ai/openai";
 import { STYLE_SYSTEM } from "../ai/prompts";
 import type { Profile } from "../types";
 import { assertWithinLimit, recordLlm } from "../usage";
@@ -13,7 +13,7 @@ export async function buildStyleCard(supabase: SupabaseClient, profile: Profile)
   const samples: string[] = (v?.sample_posts as string[]) ?? [];
   const dont: string[] = (v?.dont_words as string[]) ?? [];
   let card = heuristicStyleCard(samples, dont);
-  if (configured.gemini() && samples.length >= 3) {
+  if (configured.ai() && samples.length >= 3) {
     try {
       await assertWithinLimit(supabase, profile, "llm");
       const { data: edits } = await supabase

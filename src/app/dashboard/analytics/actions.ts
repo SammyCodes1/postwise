@@ -1,5 +1,5 @@
 "use server";
-import { generateJson } from "@/lib/ai/gemini";
+import { generateJson } from "@/lib/ai/openai";
 import { OCR_SYSTEM } from "@/lib/ai/prompts";
 import { configured } from "@/lib/env";
 import { runAndRedirect, str } from "@/lib/flash";
@@ -33,7 +33,7 @@ export async function logStats(fd: FormData) {
 export async function ocrStats(fd: FormData) {
   const pub = str(fd, "publication_id");
   await runAndRedirect(P, async () => {
-    if (!configured.gemini()) throw new Error("Screenshot reading needs GEMINI_API_KEY. Type the numbers instead.");
+    if (!configured.ai()) throw new Error("Screenshot reading needs OPENAI_API_KEY. Type the numbers instead.");
     const { supabase, user, profile } = await requireUser();
     await assertWithinLimit(supabase, profile, "llm");
     const file = fd.get("screenshot");

@@ -7,6 +7,7 @@ import { disconnect } from "./linkedin";
 export const EXPORT_TABLES = [
   "profiles",
   "voice_profiles",
+  "linkedin_profiles",
   "sources",
   "source_facts",
   "pillars",

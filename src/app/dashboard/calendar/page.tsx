@@ -23,7 +23,7 @@ export default async function CalendarPage() {
   if (s.mode === "live") {
     const past = new Date(now - 14 * 86_400_000).toISOString();
     const [sch, pubs] = await Promise.all([
-      s.supabase.from("drafts").select("id, hook, body, status, factcheck_status, scheduled_for").eq("user_id", s.user.id).eq("status", "scheduled").order("scheduled_for"),
+      s.supabase.from("drafts").select("id, hook, body, status, factcheck_status, profile_check, scheduled_for").eq("user_id", s.user.id).eq("status", "scheduled").order("scheduled_for"),
       s.supabase.from("publications").select("id, published_at, published_via, draft_id, drafts(hook, body)").eq("user_id", s.user.id).is("error", null).gte("published_at", past).order("published_at", { ascending: false }),
     ]);
     for (const d of sch.data ?? []) items.push({ id: d.id, when: d.scheduled_for, hook: d.hook || d.body.slice(0, 80), draft: d });

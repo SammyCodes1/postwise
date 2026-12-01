@@ -14,7 +14,7 @@ export default async function Overview({ searchParams }: PageProps<"/dashboard">
   const s = await getAppSession();
   if (s.mode === "live" && !s.profile.consented_at) redirect("/dashboard/onboarding");
 
-  let checklist = { voice: false, pillars: false, sources: false, linkedin: false };
+  let checklist = { profile: false, voice: false, pillars: false, sources: false, linkedin: false };
   let counts = { review: 0, scheduled: 0, published7d: 0 };
   let next = null as { hook: string; scheduled_for: string } | null;
   let usage = { draftsThisWeek: 0, sources: 0, copilotThisMonth: 0, llmCallsThisWeek: 0, publishedToday: 0 };
@@ -26,7 +26,8 @@ export default async function Overview({ searchParams }: PageProps<"/dashboard">
     const uid = s.user.id;
     const since = new Date(nowMs() - 7 * 86_400_000).toISOString();
     const head = { count: "exact" as const, head: true };
-    const [voice, pillars, sources, conn, review, scheduled, published, nextRow, u] = await Promise.all([
+    const [liProfile, voice, pillars, sources, conn, review, scheduled, published, nextRow, u] = await Promise.all([
+      db.from("linkedin_profiles").select("user_id", head).eq("user_id", uid),
       db.from("voice_profiles").select("id", head).eq("user_id", uid),
       db.from("pillars").select("id", head).eq("user_id", uid),
       db.from("sources").select("id", head).eq("user_id", uid),
@@ -37,13 +38,14 @@ export default async function Overview({ searchParams }: PageProps<"/dashboard">
       db.from("drafts").select("hook, scheduled_for").eq("user_id", uid).eq("status", "scheduled").order("scheduled_for").limit(1).maybeSingle(),
       getUsage(db, s.profile),
     ]);
-    checklist = { voice: (voice.count ?? 0) > 0, pillars: (pillars.count ?? 0) > 0, sources: (sources.count ?? 0) > 0, linkedin: (conn.count ?? 0) > 0 };
+    checklist = { profile: (liProfile.count ?? 0) > 0, voice: (voice.count ?? 0) > 0, pillars: (pillars.count ?? 0) > 0, sources: (sources.count ?? 0) > 0, linkedin: (conn.count ?? 0) > 0 };
     counts = { review: review.count ?? 0, scheduled: scheduled.count ?? 0, published7d: published.count ?? 0 };
     next = (nextRow.data as { hook: string; scheduled_for: string } | null) ?? null;
     usage = u;
   }
 
   const steps = [
+    { done: checklist.profile, label: "Import your LinkedIn profile (needed to approve drafts)", href: "/dashboard/voice#linkedin-profile" },
     { done: checklist.voice, label: "Teach Postwise your voice", href: "/dashboard/voice" },
     { done: checklist.pillars, label: "Pick 2–4 content pillars", href: "/dashboard/voice#pillars" },
     { done: checklist.sources, label: "Add a source (GitHub, resume, certs or brag list)", href: "/dashboard/sources" },

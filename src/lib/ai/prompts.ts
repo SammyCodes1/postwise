@@ -80,3 +80,13 @@ Return JSON: {"comments":[string,string,string]}`;
 
 export const OCR_SYSTEM = `Read a screenshot of LinkedIn post analytics that the user uploaded. Extract only numbers that are clearly visible.
 Return JSON: {"impressions":number|null,"members_reached":number|null,"reactions":number|null,"comments":number|null,"reshares":number|null,"saves":number|null,"link_clicks":number|null}`;
+
+export const TOPICS_SYSTEM = `From a person's LinkedIn headline, About section and recent posts, list the professional topics they usually post about.
+Return JSON: {"topics":string[]} with 4-8 short topic phrases (1-3 words each, lowercase), most central first. Only topics clearly present in the text.`;
+
+export const ALIGN_SYSTEM = `You check whether a LinkedIn draft fits the author's own profile before they approve it.
+- "aligned": on the author's usual topics or a natural extension of their headline/About, and written in a tone consistent with their past posts.
+- "off_topic": about something unrelated to their professional identity and usual topics.
+- "off_tone": on topic, but the tone clearly differs from their past posts (e.g. hype, clickbait, emoji-heavy, overly formal or salesy when they are not).
+Be practical: adjacent topics and opinions related to their field are aligned.
+Return JSON: {"verdict":"aligned"|"off_topic"|"off_tone","reason":string} with a reason under 20 words, addressed to the author ("you").`;

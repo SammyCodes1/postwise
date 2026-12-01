@@ -29,6 +29,9 @@ export type Draft = {
   media_path: string | null;
   status: "idea" | "drafted" | "needs_proof" | "ready" | "approved" | "scheduled" | "published" | "rejected" | "failed";
   factcheck_status: "pass" | "warn" | "fail" | null;
+  profile_check: "aligned" | "off_topic" | "off_tone" | null;
+  profile_check_reason: string | null;
+  profile_checked_at: string | null;
   approved_at: string | null;
   scheduled_for: string | null;
   last_error: string | null;

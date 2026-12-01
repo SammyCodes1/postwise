@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CopyAndOpenLinkedIn, SubmitButton } from "@/components/client";
-import { DraftStatusBadge } from "@/components/draft-badges";
+import { DraftStatusBadge, FactCheckBadge, ProfileCheckBadge } from "@/components/draft-badges";
 import { Badge, btn, Card, Field, FlashMessages, input, Notice, PageHeader } from "@/components/ui";
 import { verdictColor } from "@/lib/factcheck/gate";
 import { buildPlainText } from "@/lib/linkedin/text";
 import { flash } from "@/lib/page";
-import { planOf } from "@/lib/plans";
+import { planOf, type PlanId } from "@/lib/plans";
+import { canApprove as approvalGate, hasProfileContent } from "@/lib/profile";
+import { SAMPLE_IDS, sampleDraft } from "@/lib/sample";
+import { getLinkedInProfile } from "@/lib/services/profile";
 import { latestSnapshot } from "@/lib/reports";
 import { suggestSlots } from "@/lib/schedule";
 import { getAppSession } from "@/lib/session";
@@ -38,35 +41,71 @@ export default async function DraftPage({ params, searchParams }: PageProps<"/da
   const f = flash(await searchParams);
   const s = await getAppSession();
   if (s.mode === "preview") {
-    return (
-      <>
-        <PageHeader title="Review draft" />
-        <Notice kind="warning">Preview mode: configure Supabase to create and review drafts.</Notice>
-      </>
-    );
+    const { draft, claims } = sampleDraft(id);
+    return <DraftView f={f} d={draft} claims={claims} tz="Africa/Lagos" planKey="free" connected={false} paused={false} imageUrl={null} slots={suggestSlots([], "Africa/Lagos")} hasProfile preview />;
   }
   const { data } = await s.supabase.from("drafts").select("*").eq("id", id).maybeSingle();
   if (!data) notFound();
   const d = data as Draft;
-  const [{ data: claimRows }, { data: conn }, { data: perfRows }] = await Promise.all([
+  const [{ data: claimRows }, { data: conn }, { data: perfRows }, liProfile] = await Promise.all([
     s.supabase.from("claims").select("*").eq("draft_id", id).order("created_at"),
     s.supabase.from("linkedin_connections").select("status").eq("user_id", s.user.id).eq("app", "share").maybeSingle(),
     s.supabase.from("publications").select("published_at, stats_snapshots(checkpoint, impressions)").eq("user_id", s.user.id).is("error", null).limit(100),
+    getLinkedInProfile(s.supabase, s.user.id),
   ]);
-  const claims = (claimRows ?? []) as Claim[];
   const tz = s.profile.timezone;
-  const plan = planOf(s.profile.plan);
-  const connected = conn?.status === "active";
-  const imageUrl = d.media_path ? (await s.supabase.storage.from("media").createSignedUrl(d.media_path, 600)).data?.signedUrl : null;
+  const imageUrl = d.media_path ? ((await s.supabase.storage.from("media").createSignedUrl(d.media_path, 600)).data?.signedUrl ?? null) : null;
   type PerfRow = { published_at: string; stats_snapshots: { checkpoint: string; impressions: number | null }[] };
   const perf = ((perfRows ?? []) as PerfRow[])
     .map((p) => ({ publishedAt: new Date(p.published_at), impressions: latestSnapshot(p.stats_snapshots ?? [])?.impressions ?? -1 }))
     .filter((p) => p.impressions >= 0);
-  const slots = suggestSlots(perf, tz);
+  return (
+    <DraftView
+      f={f}
+      d={d}
+      claims={(claimRows ?? []) as Claim[]}
+      tz={tz}
+      planKey={s.profile.plan}
+      connected={conn?.status === "active"}
+      paused={s.profile.paused}
+      imageUrl={imageUrl}
+      slots={suggestSlots(perf, tz)}
+      hasProfile={hasProfileContent(liProfile)}
+    />
+  );
+}
+
+function DraftView({
+  f,
+  d,
+  claims,
+  tz,
+  planKey,
+  connected,
+  paused,
+  imageUrl,
+  slots,
+  hasProfile,
+  preview = false,
+}: {
+  f: { ok?: string; error?: string };
+  d: Draft;
+  claims: Claim[];
+  tz: string;
+  planKey: PlanId;
+  connected: boolean;
+  paused: boolean;
+  imageUrl: string | null;
+  slots: ReturnType<typeof suggestSlots>;
+  hasProfile: boolean;
+  preview?: boolean;
+}) {
+  const plan = planOf(planKey);
   const tomorrow = new Date(nowMs() + 86_400_000);
   const plain = buildPlainText(d);
   const editable = d.status !== "published";
-  const canApprove = d.status === "ready" && d.factcheck_status === "pass";
+  const gate = approvalGate(d, hasProfile);
+  const canApprove = gate.ok;
   const isApproved = d.status === "approved" || d.status === "scheduled";
 
   return (
@@ -77,6 +116,8 @@ export default async function DraftPage({ params, searchParams }: PageProps<"/da
         actions={
           <div className="flex items-center gap-2">
             <DraftStatusBadge draft={d} />
+            <FactCheckBadge status={d.factcheck_status} />
+            <ProfileCheckBadge check={d.profile_check} reason={d.profile_check_reason} />
             <Link href="/dashboard/drafts" className={btn.ghost}>
               ← All drafts
             </Link>
@@ -84,6 +125,21 @@ export default async function DraftPage({ params, searchParams }: PageProps<"/da
         }
       />
       <FlashMessages {...f} />
+      {preview && (
+        <div className="mb-4">
+          <Notice kind="warning">
+            Preview mode: this is a sample draft checked against a sample profile. Other samples:{" "}
+            {SAMPLE_IDS.map((sid, i) => (
+              <span key={sid}>
+                {i > 0 && " · "}
+                <Link href={`/dashboard/drafts/${sid}`} className="underline">
+                  {sid}
+                </Link>
+              </span>
+            ))}
+          </Notice>
+        </div>
+      )}
       {d.last_error && (
         <div className="mb-4">
           <Notice kind="warning">{d.last_error}</Notice>
@@ -110,7 +166,7 @@ export default async function DraftPage({ params, searchParams }: PageProps<"/da
               </div>
               {editable && (
                 <div className="flex flex-wrap gap-2">
-                  <SubmitButton className={btn.primary} pendingText="Saving and fact-checking…">
+                  <SubmitButton className={btn.primary} pendingText="Saving and checking…">
                     Save and re-check
                   </SubmitButton>
                   {isApproved && <p className="self-center text-xs text-amber-700">Saving changes removes the approval.</p>}
@@ -144,19 +200,34 @@ export default async function DraftPage({ params, searchParams }: PageProps<"/da
             <div className="space-y-4">
               {!isApproved && d.status !== "published" && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <form action={approveDraft}>
-                    <input type="hidden" name="id" value={d.id} />
-                    <SubmitButton className={btn.primary}>
+                  {canApprove ? (
+                    <form action={approveDraft}>
+                      <input type="hidden" name="id" value={d.id} />
+                      <SubmitButton className={btn.primary}>
+                        <span aria-hidden>✓</span> Approve this exact text
+                      </SubmitButton>
+                    </form>
+                  ) : (
+                    <button type="button" disabled className={`${btn.primary} cursor-not-allowed opacity-50`}>
                       <span aria-hidden>✓</span> Approve this exact text
-                    </SubmitButton>
-                  </form>
-                  {!canApprove && <span className="text-sm text-slate-500">Approve unlocks when every claim is green or an opinion.</span>}
+                    </button>
+                  )}
+                  {!canApprove && (
+                    <span className="text-sm text-slate-500">
+                      {gate.reason ?? "Approve unlocks when the fact-check passes and the draft fits your profile."}{" "}
+                      {gate.needsProfile && (
+                        <Link href="/dashboard/voice#linkedin-profile" className="text-indigo-600 underline">
+                          Import your LinkedIn profile
+                        </Link>
+                      )}
+                    </span>
+                  )}
                 </div>
               )}
               {isApproved && (
                 <>
                   <div className="flex flex-wrap gap-2">
-                    {plan.apiPublishing && connected && !s.profile.paused && d.status === "approved" && (
+                    {plan.apiPublishing && connected && !paused && d.status === "approved" && (
                       <form action={publishNowAction}>
                         <input type="hidden" name="id" value={d.id} />
                         <SubmitButton className={btn.linkedin} confirm="Publish this post to LinkedIn now?" pendingText="Publishing…">
@@ -243,8 +314,8 @@ export default async function DraftPage({ params, searchParams }: PageProps<"/da
 
         <div className="xl:col-span-2">
           <Card
-            title="Fact-check"
-            description="Every claim is checked against your sources. Red blocks the post; amber needs proof, a rephrase as opinion, or removal."
+            title="Checks"
+            description="Every claim is checked against your sources, and the post is checked against your LinkedIn profile. Approve needs both: fact-check all clear and profile aligned."
             actions={
               editable && (
                 <form action={recheckDraft}>
@@ -256,13 +327,21 @@ export default async function DraftPage({ params, searchParams }: PageProps<"/da
               )
             }
           >
-            {d.factcheck_status && (
-              <div className="mb-3">
-                <Badge color={d.factcheck_status === "pass" ? "green" : d.factcheck_status === "warn" ? "amber" : "red"}>
-                  {d.factcheck_status === "pass" ? "All clear" : d.factcheck_status === "warn" ? "Needs proof" : "Blocked"}
-                </Badge>
+            <div className="mb-4 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-lg border border-slate-200 p-3">
+                <p className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-500">Fact-check</p>
+                <FactCheckBadge status={d.factcheck_status} />
               </div>
-            )}
+              <div className="rounded-lg border border-slate-200 p-3">
+                <p className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-500">Profile fit</p>
+                <ProfileCheckBadge check={d.profile_check} reason={hasProfile ? d.profile_check_reason : "Import your LinkedIn profile to run this check."} showReason />
+                {!hasProfile && (
+                  <Link href="/dashboard/voice#linkedin-profile" className="mt-1 block text-xs text-indigo-600 underline">
+                    Import profile →
+                  </Link>
+                )}
+              </div>
+            </div>
             {claims.length === 0 ? (
               <p className="text-sm text-slate-500">No claims checked yet. Save or re-check the draft.</p>
             ) : (

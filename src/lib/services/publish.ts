@@ -3,6 +3,7 @@ import { configured } from "../env";
 import { buildCommentary, LINKEDIN_MAX_COMMENTARY, postUrlFromUrn } from "../linkedin/text";
 import { createPost, LinkedInApiError, uploadImage } from "../linkedin/api";
 import { checkLimit, type Usage } from "../plans";
+import { publishGate } from "../profile";
 import { decideAfterPublish } from "../safety";
 import type { AdminSupabase } from "../supabase/admin";
 import { localDayBounds } from "../time";
@@ -27,7 +28,7 @@ async function publishedToday(admin: AdminSupabase, profile: Profile): Promise<n
 /**
  * Publish ONE approved draft via the official Posts API (w_member_social).
  * Callers: "Publish now" (user click) and /api/publish-due (user-scheduled).
- * Enforces: approval + passing fact-check, kill switch, plan, daily cap, token health.
+ * Enforces: approval + fact-check pass + profile aligned, kill switch, plan, daily cap, token health.
  */
 export async function publishDraft(admin: AdminSupabase, draftId: string, opts: { trigger: "now" | "schedule" }): Promise<PublishOutcome> {
   if (!configured.linkedin()) return { ok: false, message: "LinkedIn is not configured yet." };
@@ -39,9 +40,9 @@ export async function publishDraft(admin: AdminSupabase, draftId: string, opts: 
   const profile = p as Profile | null;
   if (!profile) return { ok: false, message: "Profile not found" };
 
-  // Human-in-the-loop: only approved (or user-scheduled) posts with a passing fact-check
-  if (!draft.approved_at || !["approved", "scheduled"].includes(draft.status)) return { ok: false, message: "Only approved posts can be published." };
-  if (draft.factcheck_status !== "pass") return { ok: false, message: "Fact-check must pass before publishing." };
+  // Human-in-the-loop: only approved (or user-scheduled) posts with fact-check pass + profile aligned
+  const blocked = publishGate(draft);
+  if (blocked) return { ok: false, message: blocked };
   if (opts.trigger === "schedule" && (draft.status !== "scheduled" || !draft.scheduled_for || new Date(draft.scheduled_for) > new Date())) {
     return { ok: false, message: "Not due yet." };
   }

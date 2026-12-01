@@ -1,6 +1,8 @@
 import { SubmitButton } from "@/components/client";
 import { Badge, btn, Card, EmptyState, Field, FlashMessages, input, PageHeader } from "@/components/ui";
+import { LinkedInProfileCard } from "@/components/linkedin-profile-card";
 import { flash } from "@/lib/page";
+import { getLinkedInProfile, type StoredLinkedInProfile } from "@/lib/services/profile";
 import { getAppSession } from "@/lib/session";
 import type { Pillar } from "@/lib/types";
 import type { StyleCard } from "@/lib/voice";
@@ -24,11 +26,14 @@ export default async function VoicePage({ searchParams }: PageProps<"/dashboard/
   const s = await getAppSession();
   let voice: Voice | null = null;
   let pillars: Pillar[] = [];
+  let liProfile: StoredLinkedInProfile | null = null;
   if (s.mode === "live") {
-    const [v, p] = await Promise.all([
+    const [v, p, li] = await Promise.all([
       s.supabase.from("voice_profiles").select("*").eq("user_id", s.user.id).maybeSingle(),
       s.supabase.from("pillars").select("*").eq("user_id", s.user.id).order("created_at"),
+      getLinkedInProfile(s.supabase, s.user.id),
     ]);
+    liProfile = li;
     voice = v.data as Voice | null;
     pillars = (p.data ?? []) as Pillar[];
   }
@@ -38,6 +43,9 @@ export default async function VoicePage({ searchParams }: PageProps<"/dashboard/
     <>
       <PageHeader title="Voice & pillars" description="Paste 5–20 of your own past posts. Postwise learns how you write; it never copies other people's content." />
       <FlashMessages {...f} />
+      <div className="mb-4">
+        <LinkedInProfileCard profile={liProfile} back="/dashboard/voice" preview={s.mode === "preview"} />
+      </div>
       <div className="grid gap-4 xl:grid-cols-3">
         <Card title="Your voice" className="xl:col-span-2">
           <form action={saveVoice} className="space-y-4">

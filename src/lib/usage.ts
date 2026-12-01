@@ -4,7 +4,7 @@ import { checkLimit, type Action, type Usage } from "./plans";
 import { localDayBounds, weekStart } from "./time";
 import type { Profile } from "./types";
 
-type LlmKind = "draft" | "factcheck" | "style" | "extract" | "comment" | "outreach" | "ocr" | "report" | "embed";
+type LlmKind = "draft" | "factcheck" | "style" | "extract" | "comment" | "outreach" | "ocr" | "report" | "embed" | "profile" | "align";
 
 export async function getUsage(supabase: SupabaseClient, profile: Profile, now = new Date()): Promise<Usage> {
   const ws = new Date(`${weekStart(now, profile.timezone)}T00:00:00Z`);

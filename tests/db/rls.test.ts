@@ -22,7 +22,7 @@ async function makeReadyDraft(userId: string, body = "Shipped the v2 API in 2025
     db.query<{ id: string }>("insert into drafts (user_id, hook, body) values ($1, 'Hook', $2) returning id", [userId, body]),
   );
   const id = rows[0].id;
-  await asService(db, () => db.query("update drafts set status = 'ready', factcheck_status = 'pass' where id = $1", [id]));
+  await asService(db, () => db.query("update drafts set status = 'ready', factcheck_status = 'pass', profile_check = 'aligned', profile_check_reason = 'ok', profile_checked_at = now() where id = $1", [id]));
   return id;
 }
 
@@ -78,6 +78,18 @@ describe("tenant isolation", () => {
 
   it("cannot insert rows for another user", async () => {
     await expectError(asUser(db, A, () => db.query("insert into pillars (user_id, name) values ($1, 'hijack')", [B])));
+  });
+
+  it("linkedin_profiles are owner-only", async () => {
+    await asUser(db, A, () => db.query("insert into linkedin_profiles (user_id, headline, about) values ($1, 'Backend engineer', 'I build APIs')", [A]));
+    const mine = await asUser(db, A, () => db.query("select headline from linkedin_profiles"));
+    expect(mine.rows).toHaveLength(1);
+    const theirs = await asUser(db, B, () => db.query("select headline from linkedin_profiles"));
+    expect(theirs.rows).toHaveLength(0);
+    await expectError(asUser(db, B, () => db.query("insert into linkedin_profiles (user_id, headline) values ($1, 'hijack')", [A])));
+    const upd = await asUser(db, B, () => db.query("update linkedin_profiles set headline = 'hijack' where user_id = $1", [A]));
+    expect(upd.affectedRows ?? 0).toBe(0);
+    await expectError(asUser(db, null, () => db.query("select * from linkedin_profiles")), /permission denied/);
   });
 
   it("cannot read another user's drafts", async () => {
@@ -195,6 +207,45 @@ describe("human-in-the-loop draft state machine", () => {
     await expectError(asUser(db, A, () => db.query("update drafts set status = 'approved' where id = $1", [id])));
   });
 
+  it("approval is blocked unless the profile check is aligned", async () => {
+    const id = await makeReadyDraft(A);
+    for (const verdict of ["off_topic", "off_tone"]) {
+      await asService(db, () => db.query("update drafts set profile_check = $2 where id = $1", [id, verdict]));
+      await expectError(asUser(db, A, () => db.query("update drafts set status = 'approved' where id = $1", [id])), /profile check/);
+    }
+    // no profile imported yet -> no check -> cannot approve
+    await asService(db, () => db.query("update drafts set profile_check = null where id = $1", [id]));
+    await expectError(asUser(db, A, () => db.query("update drafts set status = 'approved' where id = $1", [id])), /profile check/);
+    await asService(db, () => db.query("update drafts set profile_check = 'aligned' where id = $1", [id]));
+    await asUser(db, A, () => db.query("update drafts set status = 'approved' where id = $1", [id]));
+  });
+
+  it("users cannot forge a profile check", async () => {
+    const { rows } = await asUser(db, A, () =>
+      db.query<{ id: string; profile_check: string | null }>(
+        "insert into drafts (user_id, body, profile_check) values ($1, 'x', 'aligned') returning id, profile_check",
+        [A],
+      ),
+    );
+    expect(rows[0].profile_check).toBeNull();
+    await expectError(
+      asUser(db, A, () => db.query("update drafts set profile_check = 'aligned' where id = $1", [rows[0].id])),
+      /server only/,
+    );
+  });
+
+  it("editing text or image clears the profile check", async () => {
+    for (const edit of ["body = 'new text'", "media_path = 'u/img.png'"]) {
+      const id = await makeReadyDraft(A);
+      await asUser(db, A, () => db.query(`update drafts set ${edit} where id = $1`, [id]));
+      const { rows } = await db.query<{ profile_check: string | null; profile_check_reason: string | null; factcheck_status: string | null }>(
+        "select profile_check, profile_check_reason, factcheck_status from drafts where id = $1",
+        [id],
+      );
+      expect(rows[0]).toEqual({ profile_check: null, profile_check_reason: null, factcheck_status: null });
+    }
+  });
+
   it("approval writes an audit entry with the exact text", async () => {
     const id = await makeReadyDraft(A, "Exact approved text");
     await asUser(db, A, () => db.query("update drafts set status = 'approved' where id = $1", [id]));
@@ -243,6 +294,8 @@ describe("human-in-the-loop draft state machine", () => {
       [id],
     );
     expect(rows[0]).toEqual({ status: "ready", factcheck_status: null, approved_at: null });
+    const pc = await db.query<{ profile_check: string | null }>("select profile_check from drafts where id = $1", [id]);
+    expect(pc.rows[0].profile_check).toBeNull();
     await expectError(asUser(db, A, () => db.query("update drafts set status = 'approved' where id = $1", [id])));
   });
 

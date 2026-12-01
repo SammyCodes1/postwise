@@ -1,7 +1,9 @@
 import { SubmitButton } from "@/components/client";
 import { Badge, btn, Card, Field, FlashMessages, input, Notice, PageHeader } from "@/components/ui";
 import { configStatus } from "@/lib/env";
+import { LinkedInProfileCard } from "@/components/linkedin-profile-card";
 import { flash } from "@/lib/page";
+import { getLinkedInProfile, type StoredLinkedInProfile } from "@/lib/services/profile";
 import { PLANS, planOf, type PlanId } from "@/lib/plans";
 import { getAppSession } from "@/lib/session";
 import { formatInTz } from "@/lib/time";
@@ -14,7 +16,7 @@ const CONFIG_LABELS: Record<string, string> = {
   supabase: "Supabase (database & login)",
   serviceRole: "Supabase service role (server jobs)",
   linkedin: "LinkedIn publishing app + token key",
-  gemini: "Gemini (AI)",
+  ai: "OpenAI (AI)",
   paystack: "Paystack (billing)",
   email: "Email (Resend)",
   cron: "Scheduler secret (CRON_SECRET)",
@@ -27,12 +29,15 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
   let conn: Connection | null = null;
   let sub: { plan: string; status: string; current_period_end: string | null } | null = null;
   let events: { type: string; detail: string | null; created_at: string }[] = [];
+  let liProfile: StoredLinkedInProfile | null = null;
   if (s.mode === "live") {
-    const [c, sb, ev] = await Promise.all([
+    const [c, sb, ev, li] = await Promise.all([
       s.supabase.from("linkedin_connections").select("id, app, person_urn, scopes, token_expires_at, status, last_error, consecutive_failures, connected_at").eq("user_id", s.user.id).eq("app", "share").maybeSingle(),
       s.supabase.from("subscriptions").select("plan, status, current_period_end").eq("user_id", s.user.id).order("updated_at", { ascending: false }).limit(1).maybeSingle(),
       s.supabase.from("safety_events").select("type, detail, created_at").eq("user_id", s.user.id).order("created_at", { ascending: false }).limit(8),
+      getLinkedInProfile(s.supabase, s.user.id),
     ]);
+    liProfile = li;
     conn = c.data as Connection | null;
     sub = sb.data;
     events = ev.data ?? [];
@@ -45,6 +50,9 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
     <>
       <PageHeader title="Settings" />
       <FlashMessages {...f} />
+      <div className="mb-4">
+        <LinkedInProfileCard profile={liProfile} back="/dashboard/settings" preview={s.mode === "preview"} />
+      </div>
       <div className="grid gap-4 xl:grid-cols-2">
         <Card title="Profile">
           <form action={updateProfile} className="space-y-3">

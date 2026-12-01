@@ -9,7 +9,7 @@ You add sources: GitHub repos, your résumé or notes, links. Postwise breaks th
 ## Principles (non-negotiable)
 
 1. **Official OAuth only.** We only use LinkedIn's documented OAuth 2.0 / OpenID Connect and the official `/rest/posts` and `/rest/images` endpoints with the `w_member_social` scope. **No scraping, browser automation, password collection, auto-DMs, auto-comments, auto-likes or bulk invites. None of that exists anywhere in this codebase.**
-2. **A human approves every post.** A draft can only be published or scheduled after you approve it, and approval needs a fact-check *pass*. Editing the text resets approval. The database enforces this with triggers, not just the UI.
+2. **A human approves every post.** A draft can only be published or scheduled after you approve it, and approval needs a fact-check *pass* **and** a profile check of *aligned*. Editing the text resets approval. The database enforces this with triggers, not just the UI.
 3. **No made-up facts.** Numbers, dates, names and metrics must trace back to one of your source facts. Deterministic checks block invented metrics even if the LLM says the draft is fine.
 4. **Conservative safety.** There's a daily cap (1/day by default, at most 3), a kill switch (a 401/403 or two failures in a row pauses everything), an audit log of the exact text and time of every post, and copy-paste mode as the fallback.
 5. **Your data is yours.** You can export everything as JSON, delete your account (which also revokes the LinkedIn token), store tokens AES-256-GCM encrypted, and pasted comments are purged after 48h.
@@ -18,7 +18,8 @@ You add sources: GitHub repos, your résumé or notes, links. Postwise breaks th
 
 | Area | What you get |
 | --- | --- |
-| Onboarding | Consent, pillars, timezone, daily cap, banned words, voice samples → **style card** |
+| Onboarding | Consent, **LinkedIn profile import** (data export .zip/CSVs or paste), pillars, timezone, daily cap, banned words, voice samples → **style card** |
+| Profile check | Every draft is checked against your imported headline, About, usual topics and past posts → **aligned / off-topic / off-tone** with a reason (OpenAI, or an offline heuristic) |
 | Sources | GitHub repo import (public API), PDF/text résumé upload, notes, links → `source_facts` with evidence + embeddings |
 | Drafts | Generated from facts with `[F#]` citations; rotation rules (14-day topic memory, cosine ≥ 0.85 blocked, ≤ 2 per format in 7 days, no repeated pillar+format back-to-back); A/B hook variants; edit history |
 | Fact-check | Claim extraction → evidence match → verdicts (supported / unsupported / contradicted) + deterministic overrides; review UI to fix, cite or remove claims |
@@ -30,7 +31,7 @@ You add sources: GitHub repos, your résumé or notes, links. Postwise breaks th
 | Account | Consent record, JSON export, delete account |
 | CM analytics | Community Management API snapshots (+1h/+3h/+24h) behind `FEATURE_CM_ANALYTICS=false` (off by default) |
 
-Stack: Next.js 16 (App Router), TypeScript, Tailwind 4, Supabase (Postgres + Auth + Storage + pg_cron + pgvector), Gemini (optional), Paystack, Vitest + PGlite for tests.
+Stack: Next.js 16 (App Router), TypeScript, Tailwind 4, Supabase (Postgres + Auth + Storage + pg_cron + pgvector), OpenAI (optional), Paystack, Vitest + PGlite for tests.
 
 ---
 
@@ -94,6 +95,7 @@ npx supabase db push
 | `20261130000003_seed_formats.sql` | Global post formats |
 | `20261130000004_storage.sql` | Private `sources` and `media` buckets with owner-only policies |
 | `20261130000005_scheduler_cron.sql` | `pg_cron` jobs that call the app (publish-due every minute, daily housekeeping) |
+| `20261201000001_linkedin_profile_alignment.sql` | `linkedin_profiles` (owner-only RLS), draft profile-check columns, updated draft trigger (approve needs fact-check pass + profile aligned; edits clear both) |
 
 Then tell the scheduler where the app lives. Run this in **SQL Editor**, using your real deployed URL and the same value as `CRON_SECRET`:
 
@@ -145,21 +147,46 @@ $b = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]:
 | `NEXT_PUBLIC_APP_URL` | `http://localhost:3000` locally, your domain in prod | yes |
 | `TOKEN_ENCRYPTION_KEY` | command above | for LinkedIn connect |
 | `CRON_SECRET` | command above; also stored in Vault (step 2) | for scheduler |
-| `GEMINI_API_KEY` | https://aistudio.google.com/apikey on a **billed** Google Cloud project (the free tier may use your data to improve its products) | optional; offline heuristics otherwise |
-| `GEMINI_MODEL_FAST` / `GEMINI_MODEL_STRONG` / `GEMINI_EMBED_MODEL` | defaults in `.env.example` | optional |
+| `OPENAI_API_KEY` | https://platform.openai.com/api-keys (see step 5 below) | optional; offline heuristics otherwise |
+| `OPENAI_MODEL` / `OPENAI_MODEL_STRONG` / `OPENAI_EMBED_MODEL` | defaults: `gpt-4o-mini`, same as `OPENAI_MODEL`, `text-embedding-3-small` | optional |
 | `GITHUB_TOKEN` | fine-grained token, public repos read-only | optional (higher rate limit) |
 | `PAYSTACK_SECRET_KEY` | Paystack → Settings → API Keys & Webhooks (use `sk_test_...` first) | for billing |
 | `PAYSTACK_PLAN_CREATOR` / `PAYSTACK_PLAN_PRO` | Paystack → Products → Plans → create monthly plans → copy `PLN_...` codes | for billing |
 | `RESEND_API_KEY` / `EMAIL_FROM` | https://resend.com (verified domain) | optional (reminder and report emails) |
 | `FEATURE_CM_ANALYTICS` / `LINKEDIN_CM_CLIENT_*` | separate CM app, once approved | optional, off |
 
-### 5. Paystack
+### 5. OpenAI (optional)
+
+Without a key everything still works with offline heuristics (style card, claim checks, topics, profile check, comment labels). AI drafting, screenshot reading and AI replies need a key.
+
+1. Sign in at https://platform.openai.com → **Settings → Billing**: add a payment method and a small monthly budget limit (e.g. $10).
+2. **API keys** (https://platform.openai.com/api-keys) → **Create new secret key** → name it `postwise` → copy it once.
+3. Add it to `.env.local` (PowerShell, from the project folder):
+
+   ```powershell
+   notepad .env.local
+   # set:  OPENAI_API_KEY=sk-...   (leave OPENAI_MODEL=gpt-4o-mini unless you want another model)
+   ```
+4. Restart `npm run dev`. **Settings → Server configuration** should show OpenAI as configured.
+
+OpenAI doesn't use API data for training by default. Never put the key in a `NEXT_PUBLIC_` variable.
+
+### LinkedIn profile import (in the app)
+
+LinkedIn sign-in (OIDC) only shares your name, photo and email, not your headline or About. Postwise needs those to check drafts fit you, so **drafts can't be approved until you import your profile**:
+
+- **Option A (export):** LinkedIn → **Me → Settings & Privacy → Data privacy → Get a copy of your data** → choose Profile and Shares → download the archive when LinkedIn emails you → upload the `.zip` (or just `Profile.csv` and `Shares.csv`) on **Voice & pillars**, **Onboarding** or **Settings**.
+- **Option B (paste):** type or paste your headline, About and a few recent posts.
+
+Postwise reads only Headline, Summary and the text of your own past posts, then works out your usual topics (OpenAI, or keyword frequency offline).
+
+### 6. Paystack
 
 1. Create two monthly plans (Products → Plans): **Creator** and **Pro**. Put their plan codes in `.env.local`.
 2. Settings → API Keys & Webhooks → **Webhook URL**: `https://<your-domain>/api/paystack/webhook`. Webhooks need a public URL, so billing can't be tested end-to-end on localhost without a tunnel.
 3. Postwise checks every webhook against the `x-paystack-signature` HMAC-SHA512 and ignores anything that fails.
 
-### 6. Deploying (later)
+### 7. Deploying (later)
 
 This hasn't been deployed yet. When it is: set every env var on the host, add the production redirect URLs (Supabase and LinkedIn), set the two Vault secrets to the production URL, and point the Paystack webhook at production.
 

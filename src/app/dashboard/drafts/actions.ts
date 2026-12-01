@@ -2,10 +2,12 @@
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { configured } from "@/lib/env";
-import { runAndRedirect, str } from "@/lib/flash";
+import { attempt, runAndRedirect, str } from "@/lib/flash";
 import { checkLimit } from "@/lib/plans";
 import { generateDrafts } from "@/lib/services/drafts";
 import { runDraftFactCheck } from "@/lib/services/factcheck";
+import { getLinkedInProfile, runProfileCheck } from "@/lib/services/profile";
+import { canApprove, hasProfileContent } from "@/lib/profile";
 import { publishDraft } from "@/lib/services/publish";
 import { requireUser } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -16,10 +18,14 @@ import { getUsage } from "@/lib/usage";
 const LIST = "/dashboard/drafts";
 const one = (id: string) => `/dashboard/drafts/${id}`;
 
+/** Fact-check + profile-alignment check after every create/edit (both server-written). */
 async function factCheckOrNote(supabase: Awaited<ReturnType<typeof requireUser>>["supabase"], userId: string, id: string) {
-  if (!configured.serviceRole()) return " Fact-check needs SUPABASE_SERVICE_ROLE_KEY, so it was skipped.";
+  if (!configured.serviceRole()) return " Checks need SUPABASE_SERVICE_ROLE_KEY, so they were skipped.";
   const g = await runDraftFactCheck(supabase, userId, id);
-  return g.factcheck_status === "pass" ? " Fact-check passed." : g.factcheck_status === "warn" ? " Some claims need proof." : " A claim contradicts your sources.";
+  const fc = g.factcheck_status === "pass" ? " Fact-check passed." : g.factcheck_status === "warn" ? " Some claims need proof." : " A claim contradicts your sources.";
+  const a = await runProfileCheck(supabase, userId, id);
+  const pc = !a ? " Import your LinkedIn profile to run the profile check." : a.verdict === "aligned" ? " Fits your profile." : a.verdict === "off_topic" ? ` Off-topic for your profile: ${a.reason}` : ` Off-tone for your profile: ${a.reason}`;
+  return fc + pc;
 }
 
 export async function generateAction(fd: FormData) {
@@ -98,6 +104,15 @@ async function setStatus(fd: FormData, status: string, msg: string, extra: Recor
 }
 
 export async function approveDraft(fd: FormData) {
+  const id = str(fd, "id");
+  // Friendly pre-check (the DB trigger and publish.ts enforce the same gate)
+  await attempt(one(id), async () => {
+    const { supabase, user } = await requireUser();
+    const { data: d } = await supabase.from("drafts").select("status, factcheck_status, profile_check").eq("id", id).single();
+    if (!d) throw new Error("Draft not found");
+    const gate = canApprove(d, hasProfileContent(await getLinkedInProfile(supabase, user.id)));
+    if (!gate.ok) throw new Error(gate.reason ?? "This draft can't be approved yet.");
+  });
   await setStatus(fd, "approved", "Approved. Your approval (exact text and time) is in the audit log. Now publish, schedule or copy it.");
 }
 export async function unapproveDraft(fd: FormData) {
@@ -180,17 +195,17 @@ export async function attachImage(fd: FormData) {
     if (up.error) throw new Error(up.error.message);
     const { error } = await supabase.from("drafts").update({ media_path: path }).eq("id", id);
     if (error) throw new Error(error.message);
-    return "Image attached. Re-approve the post (changes reset approval).";
+    return "Image attached. Changes reset approval." + (await factCheckOrNote(supabase, profile.id, id));
   });
 }
 
 export async function removeImage(fd: FormData) {
   const id = str(fd, "id");
   await runAndRedirect(one(id), async () => {
-    const { supabase } = await requireUser();
+    const { supabase, user } = await requireUser();
     const { data } = await supabase.from("drafts").select("media_path").eq("id", id).single();
     if (data?.media_path) await supabase.storage.from("media").remove([data.media_path]);
     await supabase.from("drafts").update({ media_path: null }).eq("id", id);
-    return "Image removed.";
+    return "Image removed." + (await factCheckOrNote(supabase, user.id, id));
   });
 }

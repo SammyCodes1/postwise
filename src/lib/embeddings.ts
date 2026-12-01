@@ -4,7 +4,7 @@ export const EMBED_DIM = 768;
 
 /**
  * Deterministic local "embedding" (hashed bag of words + bigrams, L2-normalised).
- * Used when Gemini is not configured so rotation similarity still works offline.
+ * Used when OpenAI is not configured so rotation similarity still works offline.
  * Not comparable with model embeddings: never mix the two in one comparison.
  */
 export function lexicalEmbedding(text: string, dim = EMBED_DIM): number[] {

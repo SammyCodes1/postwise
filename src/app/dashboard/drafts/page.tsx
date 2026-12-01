@@ -24,13 +24,16 @@ export default async function DraftsPage({ searchParams }: PageProps<"/dashboard
   let drafts: Draft[] = [];
   let pillars: Pillar[] = [];
   let formats: Format[] = [];
+  let hasProfile = true;
   const tz = s.mode === "live" ? s.profile.timezone : "Africa/Lagos";
   if (s.mode === "live") {
-    const [d, p, fm] = await Promise.all([
+    const [d, p, fm, li] = await Promise.all([
       s.supabase.from("drafts").select("*").eq("user_id", s.user.id).order("created_at", { ascending: false }).limit(200),
       s.supabase.from("pillars").select("*").eq("user_id", s.user.id).eq("active", true),
       s.supabase.from("formats").select("*").order("key"),
+      s.supabase.from("linkedin_profiles").select("user_id", { count: "exact", head: true }).eq("user_id", s.user.id),
     ]);
+    hasProfile = (li.count ?? 0) > 0;
     drafts = (d.data ?? []) as Draft[];
     pillars = (p.data ?? []) as Pillar[];
     formats = (fm.data ?? []) as Format[];
@@ -41,11 +44,21 @@ export default async function DraftsPage({ searchParams }: PageProps<"/dashboard
     <>
       <PageHeader title="Drafts" description="Daily ideas rotate across your pillars and formats (no repeats within 14 days). Every claim is fact-checked; you approve what goes out." />
       <FlashMessages {...f} />
+      {!hasProfile && (
+        <div className="mb-4">
+          <Notice kind="warning">
+            Drafts can&apos;t be approved until you import your LinkedIn profile. Every draft is checked for fit with it.{" "}
+            <Link href="/dashboard/voice#linkedin-profile" className="underline">
+              Import it now
+            </Link>
+          </Notice>
+        </div>
+      )}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Get today's idea" description="Postwise picks a pillar, format and topic with the rotation rules, then writes 2 variants in your voice.">
-          {!configured.gemini() && (
+          {!configured.ai() && (
             <div className="mb-3">
-              <Notice kind="warning">AI drafting needs GEMINI_API_KEY. You can still write drafts yourself and run the offline fact-check.</Notice>
+              <Notice kind="warning">AI drafting needs OPENAI_API_KEY. You can still write drafts yourself and run the offline fact-check.</Notice>
             </div>
           )}
           <form action={generateAction} className="space-y-3">
