@@ -14,7 +14,10 @@ import { requireUser } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { topicKey, parseList } from "@/lib/text";
 import { wallClockToUtc } from "@/lib/time";
-import { getUsage } from "@/lib/usage";
+import { assertWithinLimit, getUsage, recordLlm } from "@/lib/usage";
+import { generateJson } from "@/lib/ai/openai";
+import { QUICK_EDIT_SYSTEM, voiceBlock } from "@/lib/ai/prompts";
+import { checkQuickEdit, QUICK_EDITS, type QuickEditKind } from "@/lib/editor";
 
 const LIST = "/dashboard/drafts";
 const one = (id: string) => `/dashboard/drafts/${id}`;
@@ -219,5 +222,42 @@ export async function removeImage(fd: FormData) {
     if (data?.media_path) await supabase.storage.from("media").remove([data.media_path]);
     await supabase.from("drafts").update({ media_path: null }).eq("id", id);
     return "Image removed." + (await factCheckOrNote(supabase, user.id, id));
+  });
+}
+
+/** One-click AI edit (tighten hook / shorter / plainer). Discards rewrites that add numbers or citations, then re-runs both checks. */
+export async function quickEditDraft(fd: FormData) {
+  const id = str(fd, "id");
+  const kind = str(fd, "kind") as QuickEditKind;
+  await runAndRedirect(one(id), async () => {
+    if (!(kind in QUICK_EDITS)) throw new Error("Unknown edit.");
+    if (!configured.ai()) throw new Error("Quick edits need OPENAI_API_KEY. You can still edit the text yourself.");
+    const { supabase, user, profile } = await requireUser();
+    const { data: d } = await supabase.from("drafts").select("hook, body, status").eq("id", id).single();
+    if (!d) throw new Error("Draft not found");
+    if (d.status === "published") throw new Error("Published posts can't be edited.");
+    await assertWithinLimit(supabase, profile, "llm");
+    const { data: voice } = await supabase.from("voice_profiles").select("*").eq("user_id", user.id).maybeSingle();
+    const r = await generateJson<{ hook?: string; body?: string }>({
+      system: QUICK_EDIT_SYSTEM,
+      prompt: [
+        `EDIT: ${QUICK_EDITS[kind].instruction}`,
+        voiceBlock({ style_summary: voice?.style_summary, dont_words: voice?.dont_words, emoji_policy: voice?.emoji_policy }),
+        `HOOK:\n${d.hook}`,
+        `BODY:\n${d.body}`,
+      ].join("\n\n"),
+    });
+    await recordLlm(supabase, user.id, "draft");
+    const hook = (kind === "shorter" || kind === "plainer" ? (r.hook ?? d.hook) : (r.hook ?? "")).trim();
+    const body = (kind === "tighten_hook" ? d.body : (r.body ?? "")).trim();
+    const before = `${d.hook}\n\n${d.body}`;
+    const after = `${hook}\n\n${body}`;
+    const ok = checkQuickEdit(before, after);
+    if (!ok.ok) throw new Error(ok.reason);
+    if (!hook && !body) throw new Error("The rewrite came back empty.");
+    const { error } = await supabase.from("drafts").update({ hook, body }).eq("id", id);
+    if (error) throw new Error(error.message);
+    if (before !== after) await supabase.from("draft_edits").insert({ user_id: user.id, draft_id: id, before_text: before, after_text: after });
+    return `${QUICK_EDITS[kind].label}: done.` + (await factCheckOrNote(supabase, user.id, id));
   });
 }

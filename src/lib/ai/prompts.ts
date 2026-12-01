@@ -99,3 +99,9 @@ ${GUARDRAILS}
 - Statements about the author's own experience must cite the author's own facts, or be phrased as opinions/lessons.
 Return JSON: {"variants":[{"hook":string,"body":string,"hashtags":string[]}, {"hook":string,"body":string,"hashtags":string[]}]}
 The hook is the first 1-2 lines. The body continues the post. Max 1,300 characters total per variant. 0-3 hashtags without the # sign.`;
+
+export const QUICK_EDIT_SYSTEM = `You edit one LinkedIn draft in the author's own voice. The author reviews and approves every post; you never publish.
+- Follow the EDIT instruction exactly and change nothing else.
+- Keep every fact, number, name and [F#] citation exactly as written. Never add new facts, numbers, dates or claims.
+- No engagement bait, no hype words, no new emoji unless the voice uses them.
+Return JSON: {"hook": string, "body": string}`;

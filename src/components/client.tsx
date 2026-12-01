@@ -2,10 +2,11 @@
 import { useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
-export function SubmitButton({ children, className, pendingText, confirm }: { children: ReactNode; className: string; pendingText?: string; confirm?: string }) {
+export function SubmitButton({ children, className, pendingText, confirm, id }: { children: ReactNode; className: string; pendingText?: string; confirm?: string; id?: string }) {
   const { pending } = useFormStatus();
   return (
     <button
+      id={id}
       type="submit"
       className={className}
       disabled={pending}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SubmitButton } from "@/components/client";
 import { DraftStatusBadge } from "@/components/draft-badges";
+import { ResearchProgress } from "@/components/research-progress";
 import { btn, Card, EmptyState, Field, FlashMessages, input, Notice, PageHeader } from "@/components/ui";
 import { configured } from "@/lib/env";
 import { flash } from "@/lib/page";
@@ -74,7 +75,7 @@ export default async function DraftsPage({ searchParams }: PageProps<"/dashboard
                 </Notice>
               </div>
             )}
-            <form action={generateTopicAction} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <form action={generateTopicAction} className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
               <div className="flex-1">
                 <Field label="Topic" hint="Be specific, e.g. a release, a trend, a tool or a question your audience asks.">
                   <input name="topic" className={input} defaultValue={topicPrefill} required minLength={4} maxLength={200} placeholder="What PostgreSQL 18's asynchronous I/O means for backend developers" />
@@ -83,6 +84,7 @@ export default async function DraftsPage({ searchParams }: PageProps<"/dashboard
               <SubmitButton className={`${btn.primary} sm:mb-6`} pendingText="Researching and drafting…">
                 Research and draft
               </SubmitButton>
+              <ResearchProgress />
             </form>
             <p className="text-xs text-muted">Uses 1 research run from your weekly allowance. Findings are saved under Sources as &quot;Research&quot; and are never marked as confirmed by you.</p>
           </Card>

@@ -5,7 +5,6 @@
  * duplicating classes. Every text/background pair meets WCAG AA (4.5:1).
  * Default follows the system; a `light` or `dark` class on <html> overrides it.
  */
-@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --paper: #faf7f2;
@@ -24,6 +23,7 @@
   --proof: #166534;
   --proof-strong: #16a34a;
   --proof-soft: #dcf5e4;
+  --on-proof: #ffffff;
   --warn: #92400e;
   --warn-soft: #fef3c7;
   --bad: #be123c;
@@ -55,6 +55,7 @@
   --proof: #4ade80;
   --proof-strong: #4ade80;
   --proof-soft: #123222;
+  --on-proof: #062b14;
   --warn: #fbbf24;
   --warn-soft: #33270c;
   --bad: #fb7185;
@@ -86,6 +87,7 @@
     --proof: #4ade80;
     --proof-strong: #4ade80;
     --proof-soft: #123222;
+  --on-proof: #062b14;
     --warn: #fbbf24;
     --warn-soft: #33270c;
     --bad: #fb7185;
@@ -121,6 +123,7 @@
   --color-proof: var(--proof);
   --color-proof-strong: var(--proof-strong);
   --color-proof-soft: var(--proof-soft);
+  --color-on-proof: var(--on-proof);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
   --color-bad: var(--bad);
@@ -242,4 +245,15 @@ body {
     scroll-behavior: auto !important;
   }
   .lift:hover { transform: none; }
+}
+
+kbd.kbd {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  padding: 0 5px;
+  background: var(--card);
+  color: var(--ink-2);
 }
