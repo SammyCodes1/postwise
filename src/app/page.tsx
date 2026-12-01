@@ -23,10 +23,10 @@ export default function Home() {
       <main>
         <section className="mx-auto max-w-6xl px-6 pb-16 pt-20 text-center">
           <Badge color="blue">Fact-checked against your own sources</Badge>
-          <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl">
+          <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
             LinkedIn posts in your voice. Every claim backed by proof.
           </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-lg text-slate-600">
+          <p className="mx-auto mt-5 max-w-2xl text-lg text-ink-2">
             Postwise is an AI writing co-pilot that drafts, fact-checks and schedules your LinkedIn posts. You approve every single one.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
@@ -37,32 +37,32 @@ export default function Home() {
               See how it works
             </ButtonLink>
           </div>
-          <div className="mx-auto mt-14 max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-sm">
+          <div className="mx-auto mt-14 max-w-3xl rounded-2xl border border-line bg-card p-6 text-left shadow-sm">
             <div className="flex items-center justify-between">
-              <p className="text-sm font-medium text-slate-500">Review queue · Build log</p>
+              <p className="text-sm font-medium text-muted">Review queue · Build log</p>
               <Badge color="green">Fact-check passed</Badge>
             </div>
-            <p className="mt-4 font-medium text-slate-900">I rewrote our scheduler three times this month.</p>
-            <p className="mt-2 text-sm leading-relaxed text-slate-700">
-              <mark className="rounded bg-emerald-100 px-1">The first version ran on a daily cron</mark> and missed half the slots.{" "}
-              <mark className="rounded bg-emerald-100 px-1">The repo is public on GitHub</mark>. Here&apos;s what I learned about queues…
+            <p className="mt-4 font-medium text-ink">I rewrote our scheduler three times this month.</p>
+            <p className="mt-2 text-sm leading-relaxed text-ink-2">
+              <mark className="rounded bg-proof-soft px-1">The first version ran on a daily cron</mark> and missed half the slots.{" "}
+              <mark className="rounded bg-proof-soft px-1">The repo is public on GitHub</mark>. Here&apos;s what I learned about queues…
             </p>
             <div className="mt-4 flex flex-wrap gap-2 text-xs">
-              <span className="rounded border border-slate-200 px-2 py-1 text-slate-600">Evidence: github:you/scheduler · README</span>
-              <span className="rounded border border-slate-200 px-2 py-1 text-slate-600">Scheduled by you: Tue 08:30 WAT</span>
+              <span className="rounded border border-line px-2 py-1 text-ink-2">Evidence: github:you/scheduler · README</span>
+              <span className="rounded border border-line px-2 py-1 text-ink-2">Scheduled by you: Tue 08:30 WAT</span>
             </div>
           </div>
         </section>
 
-        <section id="how" className="border-y border-slate-200 bg-white py-16">
+        <section id="how" className="border-y border-line bg-card py-16">
           <div className="mx-auto max-w-6xl px-6">
-            <h2 className="text-center text-2xl font-semibold text-slate-900">How it works</h2>
+            <h2 className="text-center text-2xl font-semibold text-ink">How it works</h2>
             <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {steps.map((s) => (
-                <div key={s.n} className="rounded-xl border border-slate-200 p-5">
-                  <span className="grid h-8 w-8 place-items-center rounded-full bg-indigo-600 text-sm font-semibold text-white">{s.n}</span>
-                  <h3 className="mt-4 font-semibold text-slate-900">{s.title}</h3>
-                  <p className="mt-2 text-sm text-slate-600">{s.body}</p>
+                <div key={s.n} className="rounded-xl border border-line p-5">
+                  <span className="grid h-8 w-8 place-items-center rounded-full bg-accent text-sm font-semibold text-white">{s.n}</span>
+                  <h3 className="mt-4 font-semibold text-ink">{s.title}</h3>
+                  <p className="mt-2 text-sm text-ink-2">{s.body}</p>
                 </div>
               ))}
             </div>
@@ -70,32 +70,32 @@ export default function Home() {
         </section>
 
         <section className="mx-auto max-w-6xl px-6 py-16">
-          <h2 className="text-center text-2xl font-semibold text-slate-900">Built the honest way</h2>
+          <h2 className="text-center text-2xl font-semibold text-ink">Built the honest way</h2>
           <div className="mt-10 grid gap-6 sm:grid-cols-2">
             {principles.map((p) => (
-              <div key={p.title} className="rounded-xl border border-slate-200 bg-white p-6">
-                <h3 className="font-semibold text-slate-900">{p.title}</h3>
-                <p className="mt-2 text-sm text-slate-600">{p.body}</p>
+              <div key={p.title} className="rounded-xl border border-line bg-card p-6">
+                <h3 className="font-semibold text-ink">{p.title}</h3>
+                <p className="mt-2 text-sm text-ink-2">{p.body}</p>
               </div>
             ))}
           </div>
         </section>
 
-        <section id="pricing" className="border-t border-slate-200 bg-white py-16">
+        <section id="pricing" className="border-t border-line bg-card py-16">
           <div className="mx-auto max-w-6xl px-6">
-            <h2 className="text-center text-2xl font-semibold text-slate-900">Simple pricing</h2>
-            <p className="mt-2 text-center text-sm text-slate-500">Billed in Naira through Paystack. Prices shown in USD for reference.</p>
+            <h2 className="text-center text-2xl font-semibold text-ink">Simple pricing</h2>
+            <p className="mt-2 text-center text-sm text-muted">Billed in Naira through Paystack. Prices shown in USD for reference.</p>
             <div className="mt-10 grid gap-6 md:grid-cols-3">
               {(Object.keys(PLANS) as PlanId[]).map((id) => {
                 const p = PLANS[id];
                 return (
-                  <div key={id} className={`rounded-xl border p-6 ${id === "creator" ? "border-indigo-500 ring-1 ring-indigo-500" : "border-slate-200"}`}>
-                    <h3 className="font-semibold text-slate-900">{p.label}</h3>
-                    <p className="mt-2 text-3xl font-semibold text-slate-900">
+                  <div key={id} className={`rounded-xl border p-6 ${id === "creator" ? "border-accent ring-1 ring-accent" : "border-line"}`}>
+                    <h3 className="font-semibold text-ink">{p.label}</h3>
+                    <p className="mt-2 text-3xl font-semibold text-ink">
                       ${p.priceUsd}
-                      <span className="text-sm font-normal text-slate-500">/mo</span>
+                      <span className="text-sm font-normal text-muted">/mo</span>
                     </p>
-                    <ul className="mt-4 space-y-2 text-sm text-slate-600">
+                    <ul className="mt-4 space-y-2 text-sm text-ink-2">
                       {p.features.map((f) => (
                         <li key={f}>✓ {f}</li>
                       ))}

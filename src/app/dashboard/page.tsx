@@ -63,17 +63,17 @@ export default async function Overview({ searchParams }: PageProps<"/dashboard">
       <div className="grid gap-4 md:grid-cols-3">
         <Card title="Awaiting your review">
           <p className="text-3xl font-semibold">{counts.review}</p>
-          <Link href="/dashboard/drafts" className="mt-2 inline-block text-sm text-indigo-600">
+          <Link href="/dashboard/drafts" className="mt-2 inline-block text-sm text-accent-ink">
             Review drafts →
           </Link>
         </Card>
         <Card title="Scheduled by you">
           <p className="text-3xl font-semibold">{counts.scheduled}</p>
-          <p className="mt-2 text-sm text-slate-500">{next ? `Next: ${formatInTz(next.scheduled_for, tz)} (${tz})` : "Nothing scheduled"}</p>
+          <p className="mt-2 text-sm text-muted">{next ? `Next: ${formatInTz(next.scheduled_for, tz)} (${tz})` : "Nothing scheduled"}</p>
         </Card>
         <Card title="Published (7 days)">
           <p className="text-3xl font-semibold">{counts.published7d}</p>
-          <Link href="/dashboard/analytics" className="mt-2 inline-block text-sm text-indigo-600">
+          <Link href="/dashboard/analytics" className="mt-2 inline-block text-sm text-accent-ink">
             Log stats →
           </Link>
         </Card>
@@ -84,11 +84,11 @@ export default async function Overview({ searchParams }: PageProps<"/dashboard">
             {steps.map((st) => (
               <li key={st.label} className="flex items-center justify-between gap-4">
                 <span className="flex items-center gap-3 text-sm">
-                  <span className={`grid h-5 w-5 place-items-center rounded-full text-xs ${st.done ? "bg-emerald-500 text-white" : "border border-slate-300 text-transparent"}`}>✓</span>
+                  <span className={`grid h-5 w-5 place-items-center rounded-full text-xs ${st.done ? "bg-proof-strong text-white" : "border border-line-strong text-transparent"}`}>✓</span>
                   {st.label}
                 </span>
                 {!st.done && (
-                  <Link href={st.href} className="text-sm text-indigo-600">
+                  <Link href={st.href} className="text-sm text-accent-ink">
                     Start
                   </Link>
                 )}
@@ -96,31 +96,31 @@ export default async function Overview({ searchParams }: PageProps<"/dashboard">
             ))}
           </ul>
         </Card>
-        <Card title={`Your plan: ${plan.label}`} actions={<Link href="/dashboard/settings#billing" className="text-sm text-indigo-600">Manage</Link>}>
+        <Card title={`Your plan: ${plan.label}`} actions={<Link href="/dashboard/settings#billing" className="text-sm text-accent-ink">Manage</Link>}>
           <dl className="grid grid-cols-2 gap-3 text-sm">
             <div>
-              <dt className="text-slate-500">Drafts this week</dt>
+              <dt className="text-muted">Drafts this week</dt>
               <dd className="font-medium">
                 {usage.draftsThisWeek}
                 {plan.draftsPerWeek !== null ? ` / ${plan.draftsPerWeek}` : ""}
               </dd>
             </div>
             <div>
-              <dt className="text-slate-500">AI calls this week</dt>
+              <dt className="text-muted">AI calls this week</dt>
               <dd className="font-medium">
                 {usage.llmCallsThisWeek}
                 {plan.llmCallsPerWeek !== null ? ` / ${plan.llmCallsPerWeek}` : ""}
               </dd>
             </div>
             <div>
-              <dt className="text-slate-500">Co-pilot this month</dt>
+              <dt className="text-muted">Co-pilot this month</dt>
               <dd className="font-medium">
                 {usage.copilotThisMonth}
                 {plan.copilotPerMonth !== null ? ` / ${plan.copilotPerMonth}` : ""}
               </dd>
             </div>
             <div>
-              <dt className="text-slate-500">Published today</dt>
+              <dt className="text-muted">Published today</dt>
               <dd className="font-medium">
                 {usage.publishedToday} {plan.apiPublishing ? `/ ${Math.min(s.mode === "live" ? s.profile.daily_post_cap : 1, plan.maxDailyPosts)}` : <Badge>copy-paste</Badge>}
               </dd>

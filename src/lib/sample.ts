@@ -117,3 +117,46 @@ export function sampleDraft(id: string): { draft: Draft; claims: Claim[]; resear
 }
 
 export const SAMPLE_IDS = [...Object.keys(SAMPLES), RESEARCHED.id];
+
+// Preview-only scheduled posts so the calendar and dashboard can be explored. Dates are
+// relative to "now" so they always land in the current week. Approved by "you" in the demo.
+const SCHEDULED: { id: string; hook: string; body: string; topic_text: string; dayOffset: number; hourUtc: number; minute: number }[] = [
+  { id: "sample-sched-1", hook: "The one Postgres question I ask before adding a cache.", body: "Is the slow part a query I can fix?\nIn my backend work, an index or a smaller result set usually beats a new moving part.", topic_text: "Caching vs fixing the query", dayOffset: 1, hourUtc: 7, minute: 30 },
+  { id: "sample-sched-2", hook: "API design: return the error the client can act on.", body: "Not a stack trace. Not a vague 500.\nA code, a message, and what to try next. Good API errors save backend support time.", topic_text: "API error design", dayOffset: 3, hourUtc: 11, minute: 0 },
+];
+
+function scheduledSample(s: (typeof SCHEDULED)[number], now: number): Draft {
+  const d = new Date(now);
+  d.setUTCDate(d.getUTCDate() + s.dayOffset);
+  d.setUTCHours(s.hourUtc, s.minute, 0, 0);
+  const a = heuristicAlignment(`${s.hook}\n\n${s.body}`, SAMPLE_PROFILE);
+  return {
+    ...base,
+    id: s.id,
+    hook: s.hook,
+    body: s.body,
+    topic_text: s.topic_text,
+    hashtags: ["backend"],
+    status: "scheduled",
+    factcheck_status: "pass",
+    profile_check: a.verdict,
+    profile_check_reason: a.reason,
+    research_source_id: null,
+    approved_at: base.created_at,
+    scheduled_for: d.toISOString(),
+  };
+}
+
+export function isSampleId(id: string) {
+  return SAMPLE_IDS.includes(id) || SCHEDULED.some((s) => s.id === id);
+}
+
+export function sampleScheduled(id: string, now: number): Draft | null {
+  const s = SCHEDULED.find((x) => x.id === id);
+  return s ? scheduledSample(s, now) : null;
+}
+
+/** Every preview draft, newest first: four waiting for review plus two scheduled. */
+export function sampleList(now: number): Draft[] {
+  return [...SAMPLE_IDS.map((id) => sampleDraft(id).draft).reverse(), ...SCHEDULED.map((s) => scheduledSample(s, now))];
+}

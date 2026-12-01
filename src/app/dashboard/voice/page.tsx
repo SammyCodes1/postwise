@@ -59,7 +59,7 @@ export default async function VoicePage({ searchParams }: PageProps<"/dashboard/
                 ["tone_detailed", "Concise ↔ Detailed", voice?.tone?.detailed],
               ].map(([name, label, val]) => (
                 <Field key={String(name)} label={String(label)}>
-                  <input type="range" min={0} max={10} name={String(name)} defaultValue={Number(val ?? 5)} className="w-full accent-indigo-600" />
+                  <input type="range" min={0} max={10} name={String(name)} defaultValue={Number(val ?? 5)} className="w-full accent-[var(--accent)]" />
                 </Field>
               ))}
             </div>
@@ -93,11 +93,11 @@ export default async function VoicePage({ searchParams }: PageProps<"/dashboard/
         <Card title="Style card" description={card ? <Badge color={card.source === "llm" ? "blue" : "gray"}>{card.source === "llm" ? "AI-refined" : "Offline analysis"}</Badge> : undefined}>
           {card ? (
             <div className="space-y-3 text-sm">
-              <p className="text-slate-700">{card.summary}</p>
+              <p className="text-ink-2">{card.summary}</p>
               {card.hookPatterns.length > 0 && (
                 <div>
-                  <p className="font-medium text-slate-900">Hook patterns</p>
-                  <ul className="mt-1 list-disc pl-5 text-slate-600">
+                  <p className="font-medium text-ink">Hook patterns</p>
+                  <ul className="mt-1 list-disc pl-5 text-ink-2">
                     {card.hookPatterns.map((h) => (
                       <li key={h}>{h}</li>
                     ))}
@@ -106,12 +106,12 @@ export default async function VoicePage({ searchParams }: PageProps<"/dashboard/
               )}
               {card.signaturePhrases.length > 0 && (
                 <p>
-                  <span className="font-medium text-slate-900">Signature phrases:</span> {card.signaturePhrases.join(" · ")}
+                  <span className="font-medium text-ink">Signature phrases:</span> {card.signaturePhrases.join(" · ")}
                 </p>
               )}
               {card.wordsToAvoid.length > 0 && (
                 <p>
-                  <span className="font-medium text-slate-900">Avoid:</span> {card.wordsToAvoid.join(", ")}
+                  <span className="font-medium text-ink">Avoid:</span> {card.wordsToAvoid.join(", ")}
                 </p>
               )}
             </div>
@@ -126,14 +126,14 @@ export default async function VoicePage({ searchParams }: PageProps<"/dashboard/
           {pillars.length === 0 ? (
             <EmptyState title="No pillars yet">Examples: &quot;Building in public&quot;, &quot;Career lessons&quot;, &quot;Frontend tips&quot;.</EmptyState>
           ) : (
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-line">
               {pillars.map((p) => (
                 <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <div>
-                    <p className="font-medium text-slate-900">
+                    <p className="font-medium text-ink">
                       {p.name} {!p.active && <Badge>paused</Badge>}
                     </p>
-                    {p.description && <p className="text-sm text-slate-500">{p.description}</p>}
+                    {p.description && <p className="text-sm text-muted">{p.description}</p>}
                   </div>
                   <div className="flex items-center gap-2">
                     <form action={updatePillar} className="flex items-center gap-2 text-sm">

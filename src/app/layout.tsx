@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Fraunces, Instrument_Sans, JetBrains_Mono } from "next/font/google";
+import { Toaster } from "@/components/toast";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+const display = Fraunces({ variable: "--font-display-serif", subsets: ["latin"], axes: ["opsz"] });
+const body = Instrument_Sans({ variable: "--font-body", subsets: ["latin"] });
+const code = JetBrains_Mono({ variable: "--font-code", subsets: ["latin"], weight: ["400", "500"] });
+
+/** Applies the saved theme before first paint so there's no flash. No saved choice = follow the system. */
+const themeScript = `try{var t=localStorage.getItem("pw-theme");if(t==="dark"||t==="light")document.documentElement.classList.add(t)}catch(e){}`;
 
 export const metadata: Metadata = {
   title: { default: "Postwise: fact-checked LinkedIn posts in your voice", template: "%s · Postwise" },
@@ -13,8 +18,14 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col bg-slate-50 text-slate-900">{children}</body>
+    <html lang="en" suppressHydrationWarning className={`${display.variable} ${body.variable} ${code.variable} h-full antialiased`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body className="flex min-h-full flex-col bg-paper text-ink">
+        {children}
+        <Toaster />
+      </body>
     </html>
   );
 }

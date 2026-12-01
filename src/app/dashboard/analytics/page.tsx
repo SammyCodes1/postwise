@@ -46,7 +46,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/dashbo
           <Notice kind="info">Automatic analytics (Community Management API) is enabled: snapshots at +1h, +3h and +24h are collected for connected accounts.</Notice>
         </div>
       ) : (
-        <p className="mb-4 text-xs text-slate-500">Automatic analytics will switch on if LinkedIn approves our Community Management API application.</p>
+        <p className="mb-4 text-xs text-muted">Automatic analytics will switch on if LinkedIn approves our Community Management API application.</p>
       )}
 
       <div id="report">
@@ -69,17 +69,17 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/dashbo
                   ["Engagement", `${(report.engagementRate * 100).toFixed(1)}%`],
                   ["Streak", `${report.streakWeeks} week${report.streakWeeks === 1 ? "" : "s"}`],
                 ].map(([k, v]) => (
-                  <div key={String(k)} className="rounded-lg bg-slate-50 p-3">
-                    <p className="text-slate-500">{k}</p>
+                  <div key={String(k)} className="rounded-lg bg-paper-2 p-3">
+                    <p className="text-muted">{k}</p>
                     <p className="text-lg font-semibold">{v}</p>
                   </div>
                 ))}
-                {report.bestPost && <p className="col-span-2 text-slate-600">Best post: “{report.bestPost.hook}” ({report.bestPost.impressions.toLocaleString()} impressions)</p>}
+                {report.bestPost && <p className="col-span-2 text-ink-2">Best post: “{report.bestPost.hook}” ({report.bestPost.impressions.toLocaleString()} impressions)</p>}
               </div>
               <div>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/api/reports/weekly/image?week=${ws}`} alt="Weekly report image" className="w-full rounded-lg border border-slate-200" />
-                <a href={`/api/reports/weekly/image?week=${ws}&download=1`} className="mt-2 inline-block text-sm text-indigo-600">
+                <img src={`/api/reports/weekly/image?week=${ws}`} alt="Weekly report image" className="w-full rounded-lg border border-line" />
+                <a href={`/api/reports/weekly/image?week=${ws}&download=1`} className="mt-2 inline-block text-sm text-accent-ink">
                   Download PNG
                 </a>
               </div>
@@ -90,7 +90,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/dashbo
         </Card>
       </div>
 
-      <h2 className="mb-2 mt-6 text-sm font-semibold uppercase tracking-wide text-slate-500">Stats check-in</h2>
+      <h2 className="mb-2 mt-6 text-sm font-semibold uppercase tracking-wide text-muted">Stats check-in</h2>
       {pubs.length === 0 ? (
         <EmptyState title="No published posts yet" />
       ) : (
@@ -108,7 +108,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/dashbo
                     {formatInTz(p.published_at, tz)} · {p.published_via === "api" ? "via API" : "posted by you"}{" "}
                     {latest ? <Badge color="green">{latest.checkpoint} logged</Badge> : <Badge color="amber">no stats yet</Badge>}{" "}
                     {p.post_url && (
-                      <a href={p.post_url} target="_blank" rel="noreferrer" className="text-indigo-600">
+                      <a href={p.post_url} target="_blank" rel="noreferrer" className="text-accent-ink">
                         open post
                       </a>
                     )}
@@ -132,7 +132,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/dashbo
                   <form action={ocrStats} className="mt-3 flex flex-wrap items-center gap-2 text-sm">
                     <input type="hidden" name="publication_id" value={p.id} />
                     <input type="hidden" name="checkpoint" value={suggested} />
-                    <span className="text-slate-500">or upload a screenshot of the post&apos;s analytics:</span>
+                    <span className="text-muted">or upload a screenshot of the post&apos;s analytics:</span>
                     <input type="file" name="screenshot" accept="image/png,image/jpeg,image/webp" className="text-sm" />
                     <SubmitButton className={btn.secondary} pendingText="Reading…">
                       Read numbers

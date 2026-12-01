@@ -84,7 +84,7 @@ export default async function DraftsPage({ searchParams }: PageProps<"/dashboard
                 Research and draft
               </SubmitButton>
             </form>
-            <p className="text-xs text-slate-500">Uses 1 research run from your weekly allowance. Findings are saved under Sources as &quot;Research&quot; and are never marked as confirmed by you.</p>
+            <p className="text-xs text-muted">Uses 1 research run from your weekly allowance. Findings are saved under Sources as &quot;Research&quot; and are never marked as confirmed by you.</p>
           </Card>
         </div>
         <Card title="Get today's idea" description="Postwise picks a pillar, format and topic with the rotation rules, then writes 2 variants in your voice.">
@@ -135,21 +135,21 @@ export default async function DraftsPage({ searchParams }: PageProps<"/dashboard
           if (g.title === "Rejected" && items.length === 0) return null;
           return (
             <section key={g.title}>
-              <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
+              <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">
                 {g.title} ({items.length})
               </h2>
               {items.length === 0 ? (
                 <EmptyState title="Nothing here yet" />
               ) : (
-                <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+                <ul className="divide-y divide-line rounded-xl border border-line bg-card">
                   {items.map((d) => (
                     <li key={d.id}>
-                      <Link href={`/dashboard/drafts/${d.id}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
+                      <Link href={`/dashboard/drafts/${d.id}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 hover:bg-paper-2">
                         <div className="min-w-0 flex-1">
-                          <p className="truncate font-medium text-slate-900">{d.hook || d.body.slice(0, 80) || "(empty)"}</p>
-                          <p className="truncate text-xs text-slate-500">{d.topic_text ?? ""}</p>
+                          <p className="truncate font-medium text-ink">{d.hook || d.body.slice(0, 80) || "(empty)"}</p>
+                          <p className="truncate text-xs text-muted">{d.topic_text ?? ""}</p>
                         </div>
-                        <div className="flex items-center gap-2 text-xs text-slate-500">
+                        <div className="flex items-center gap-2 text-xs text-muted">
                           {d.scheduled_for && <span>{formatInTz(d.scheduled_for, tz)}</span>}
                           <DraftStatusBadge draft={d} />
                         </div>

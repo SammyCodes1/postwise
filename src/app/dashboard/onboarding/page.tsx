@@ -19,7 +19,7 @@ export default async function Onboarding({ searchParams }: PageProps<"/dashboard
       <PageHeader title="Welcome to Postwise" description="Before we start, here's exactly what we do with your data." />
       <FlashMessages {...f} />
       <Card>
-        <ul className="space-y-3 text-sm text-slate-700">
+        <ul className="space-y-3 text-sm text-ink-2">
           <li>
             ✍️ <strong>Your writing stays yours.</strong> Sample posts, drafts and brag lists are used only to write and fact-check your posts.
           </li>

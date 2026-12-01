@@ -24,22 +24,22 @@ export function LinkedInProfileCard({ profile, back, preview = false }: { profil
           </div>
         )}
         {profile && (
-          <div className="mb-5 rounded-lg bg-slate-50 p-4 text-sm">
-            {profile.headline && <p className="font-medium text-slate-900">{profile.headline}</p>}
-            {profile.about && <p className="mt-1 line-clamp-3 text-slate-600">{profile.about}</p>}
+          <div className="mb-5 rounded-lg bg-paper-2 p-4 text-sm">
+            {profile.headline && <p className="font-medium text-ink">{profile.headline}</p>}
+            {profile.about && <p className="mt-1 line-clamp-3 text-ink-2">{profile.about}</p>}
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
-              <span className="text-xs text-slate-500">Usual topics ({profile.topics_source === "llm" ? "AI" : profile.topics_source === "manual" ? "yours" : "keywords"}):</span>
-              {profile.topics.length ? profile.topics.map((t) => <Badge key={t}>{t}</Badge>) : <span className="text-xs text-slate-500">none yet</span>}
+              <span className="text-xs text-muted">Usual topics ({profile.topics_source === "llm" ? "AI" : profile.topics_source === "manual" ? "yours" : "keywords"}):</span>
+              {profile.topics.length ? profile.topics.map((t) => <Badge key={t}>{t}</Badge>) : <span className="text-xs text-muted">none yet</span>}
             </div>
-            <p className="mt-2 text-xs text-slate-500">{profile.recent_posts.length} past posts on file.</p>
+            <p className="mt-2 text-xs text-muted">{profile.recent_posts.length} past posts on file.</p>
           </div>
         )}
 
         <div className="grid gap-6 lg:grid-cols-2">
           <form action={importLinkedInExport} className="space-y-3">
             <input type="hidden" name="back" value={back} />
-            <h3 className="text-sm font-semibold text-slate-900">Option A: upload your LinkedIn data export</h3>
-            <ol className="list-decimal space-y-1 pl-5 text-xs text-slate-600">
+            <h3 className="text-sm font-semibold text-ink">Option A: upload your LinkedIn data export</h3>
+            <ol className="list-decimal space-y-1 pl-5 text-xs text-ink-2">
               <li>
                 On LinkedIn: <strong>Me → Settings &amp; Privacy → Data privacy → Get a copy of your data</strong>.
               </li>
@@ -50,12 +50,12 @@ export function LinkedInProfileCard({ profile, back, preview = false }: { profil
             <SubmitButton className={btn.primary} pendingText="Importing…">
               Import export
             </SubmitButton>
-            <p className="text-xs text-slate-500">We read only Headline, Summary and the text of your own past posts. Nothing else is stored.</p>
+            <p className="text-xs text-muted">We read only Headline, Summary and the text of your own past posts. Nothing else is stored.</p>
           </form>
 
           <form action={saveLinkedInProfileManual} className="space-y-3">
             <input type="hidden" name="back" value={back} />
-            <h3 className="text-sm font-semibold text-slate-900">Option B: paste it in</h3>
+            <h3 className="text-sm font-semibold text-ink">Option B: paste it in</h3>
             <Field label="Headline">
               <input name="headline" className={input} defaultValue={profile?.headline ?? ""} maxLength={500} placeholder="Backend engineer · Node.js & Postgres" />
             </Field>

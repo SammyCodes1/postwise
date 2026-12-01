@@ -1,6 +1,7 @@
 import { SubmitButton } from "@/components/client";
 import { Badge, btn, Card, Field, FlashMessages, input, Notice, PageHeader } from "@/components/ui";
 import { configStatus } from "@/lib/env";
+import { ThemeSelect } from "@/components/theme";
 import { LinkedInProfileCard } from "@/components/linkedin-profile-card";
 import { flash } from "@/lib/page";
 import { getLinkedInProfile, type StoredLinkedInProfile } from "@/lib/services/profile";
@@ -69,6 +70,11 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
           </form>
         </Card>
 
+        <Card id="appearance" title="Appearance" description="System follows your device's light or dark setting. Saved on this device only.">
+          <ThemeSelect />
+          <p className="mt-3 text-xs text-muted">Animations are turned off automatically if your device asks for reduced motion.</p>
+        </Card>
+
         <div id="linkedin">
           <Card title="LinkedIn publishing" description="Optional. Lets Postwise publish posts you approved, at the time you chose, using LinkedIn's official API (Share on LinkedIn).">
             {conn ? (
@@ -77,10 +83,10 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
                   Status:{" "}
                   <Badge color={conn.status === "active" ? "green" : conn.status === "expiring" ? "amber" : "red"}>{conn.status}</Badge>
                 </p>
-                <p className="text-slate-600">
+                <p className="text-ink-2">
                   Connected {formatInTz(conn.connected_at, tz)}. Token expires {formatInTz(conn.token_expires_at, tz)} (LinkedIn tokens last 60 days; we remind you at day 50 and 57).
                 </p>
-                <p className="text-slate-600">Permissions: {conn.scopes.join(", ")}</p>
+                <p className="text-ink-2">Permissions: {conn.scopes.join(", ")}</p>
                 {conn.last_error && <Notice kind="warning">{conn.last_error}</Notice>}
                 <div className="flex flex-wrap gap-2">
                   <form action={startLinkedInConnect}>
@@ -96,7 +102,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
               </div>
             ) : (
               <form action={startLinkedInConnect} className="space-y-3 text-sm">
-                <ul className="list-disc space-y-1 pl-5 text-slate-600">
+                <ul className="list-disc space-y-1 pl-5 text-ink-2">
                   <li>We request: openid, profile, w_member_social (create posts as you).</li>
                   <li>We only publish posts you approved, at the time you picked. Never comments, DMs, likes or invites.</li>
                   <li>Your token is encrypted (AES-256-GCM). Disconnect anytime and we revoke it.</li>
@@ -107,7 +113,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
                   <span>I consent to Postwise creating LinkedIn posts that I approve, as described above.</span>
                 </label>
                 <SubmitButton className={btn.linkedin}>Connect LinkedIn</SubmitButton>
-                {!cfg.linkedin && <p className="text-xs text-amber-700">Not configured on this server yet.</p>}
+                {!cfg.linkedin && <p className="text-xs text-warn">Not configured on this server yet.</p>}
               </form>
             )}
           </Card>
@@ -132,16 +138,16 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
                 </form>
               )}
               <form action={confirmAccountOk} className="flex flex-wrap items-center gap-3">
-                <span className="text-slate-600">
+                <span className="text-ink-2">
                   My LinkedIn account is working normally (no restriction or verification notices).{" "}
-                  {profile?.account_ok_confirmed_at && <span className="text-slate-400">Last confirmed {formatInTz(profile.account_ok_confirmed_at, tz)}</span>}
+                  {profile?.account_ok_confirmed_at && <span className="text-muted">Last confirmed {formatInTz(profile.account_ok_confirmed_at, tz)}</span>}
                 </span>
                 <SubmitButton className={btn.secondary}>Confirm</SubmitButton>
               </form>
               {events.length > 0 && (
                 <div>
-                  <p className="font-medium text-slate-900">Recent safety events</p>
-                  <ul className="mt-1 space-y-1 text-xs text-slate-600">
+                  <p className="font-medium text-ink">Recent safety events</p>
+                  <ul className="mt-1 space-y-1 text-xs text-ink-2">
                     {events.map((e, i) => (
                       <li key={i}>
                         {formatInTz(e.created_at, tz)} · <strong>{e.type}</strong> {e.detail}
@@ -157,16 +163,16 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
         <div id="billing">
           <Card title="Plan & billing" description="Paystack subscriptions, billed in Naira.">
             <p className="mb-3 text-sm">
-              Current plan: <Badge color="blue">{plan.label}</Badge> {sub && <span className="text-slate-500">({sub.status}{sub.current_period_end ? `, renews ${formatInTz(sub.current_period_end, tz, { timeStyle: undefined })}` : ""})</span>}
+              Current plan: <Badge color="blue">{plan.label}</Badge> {sub && <span className="text-muted">({sub.status}{sub.current_period_end ? `, renews ${formatInTz(sub.current_period_end, tz, { timeStyle: undefined })}` : ""})</span>}
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               {(["creator", "pro"] as PlanId[]).map((id) => (
-                <form key={id} action={startCheckout} className="rounded-lg border border-slate-200 p-3 text-sm">
+                <form key={id} action={startCheckout} className="rounded-lg border border-line p-3 text-sm">
                   <input type="hidden" name="plan" value={id} />
                   <p className="font-medium">
                     {PLANS[id].label} · ${PLANS[id].priceUsd}/mo
                   </p>
-                  <ul className="my-2 space-y-0.5 text-xs text-slate-600">
+                  <ul className="my-2 space-y-0.5 text-xs text-ink-2">
                     {PLANS[id].features.slice(0, 3).map((x) => (
                       <li key={x}>✓ {x}</li>
                     ))}
@@ -190,9 +196,9 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
             <a href="/api/account/export" className={btn.secondary}>
               Download my data (JSON)
             </a>
-            <form id="danger" action={deleteAccount} className="space-y-2 rounded-lg border border-rose-200 p-3">
-              <p className="font-medium text-rose-700">Delete account</p>
-              <p className="text-slate-600">Revokes LinkedIn access, deletes your files and every row of your data. This can&apos;t be undone.</p>
+            <form id="danger" action={deleteAccount} className="space-y-2 rounded-lg border border-bad/25 p-3">
+              <p className="font-medium text-bad">Delete account</p>
+              <p className="text-ink-2">Revokes LinkedIn access, deletes your files and every row of your data. This can&apos;t be undone.</p>
               <input name="confirm" className={`${input} max-w-xs`} placeholder="Type DELETE" />
               <SubmitButton className={btn.danger} confirm="Delete your account permanently?">
                 Delete my account

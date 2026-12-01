@@ -33,7 +33,7 @@ export default async function SourcesPage({ searchParams }: PageProps<"/dashboar
       />
       <FlashMessages {...f} />
       {plan.maxSources !== null && (
-        <p className="mb-4 text-sm text-slate-500">
+        <p className="mb-4 text-sm text-muted">
           {plan.label} plan: {plan.maxSources} source (GitHub, resume, cert or link). Brag lists are always free.
         </p>
       )}
@@ -78,7 +78,7 @@ export default async function SourcesPage({ searchParams }: PageProps<"/dashboar
       </div>
 
       <div className="mt-6 space-y-4">
-        <h2 className="text-lg font-semibold text-slate-900">Your facts</h2>
+        <h2 className="text-lg font-semibold text-ink">Your facts</h2>
         {sources.length === 0 ? (
           <EmptyState title="No sources yet">Add one above. Drafts can still be written as opinions and lessons without facts.</EmptyState>
         ) : (
@@ -102,20 +102,20 @@ export default async function SourcesPage({ searchParams }: PageProps<"/dashboar
                 }
               >
                 {fs.length === 0 ? (
-                  <p className="text-sm text-slate-500">No facts extracted.</p>
+                  <p className="text-sm text-muted">No facts extracted.</p>
                 ) : (
-                  <ul className="divide-y divide-slate-100">
+                  <ul className="divide-y divide-line">
                     {fs.map((fact) => (
                       <li key={fact.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm text-slate-900">
+                          <p className="text-sm text-ink">
                             {fact.fact_text} <Badge>{fact.fact_type}</Badge> {fact.user_confirmed ? <Badge color="green">confirmed</Badge> : <Badge color="amber">unconfirmed</Badge>}
                           </p>
                           {fact.evidence_excerpt && (
-                            <p className="mt-1 truncate text-xs text-slate-500">
+                            <p className="mt-1 truncate text-xs text-muted">
                               Evidence: “{fact.evidence_excerpt}” {fact.evidence_locator &&
                                 (/^https?:\/\//.test(fact.evidence_locator) ? (
-                                  <a href={fact.evidence_locator} target="_blank" rel="noopener noreferrer nofollow" className="text-indigo-600 underline">
+                                  <a href={fact.evidence_locator} target="_blank" rel="noopener noreferrer nofollow" className="text-accent-ink underline">
                                     · source
                                   </a>
                                 ) : (

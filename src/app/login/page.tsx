@@ -19,9 +19,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         <Link href="/" className="mb-8 flex justify-center">
           <Logo className="text-lg" />
         </Link>
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-          <h1 className="text-xl font-semibold text-slate-900">Log in or create an account</h1>
-          <p className="mt-1 text-sm text-slate-500">Use LinkedIn&apos;s official sign-in or a one-time email link. We never ask for your LinkedIn password.</p>
+        <div className="rounded-2xl border border-line bg-card p-8 shadow-sm">
+          <h1 className="text-xl font-semibold text-ink">Log in or create an account</h1>
+          <p className="mt-1 text-sm text-muted">Use LinkedIn&apos;s official sign-in or a one-time email link. We never ask for your LinkedIn password.</p>
 
           <div className="mt-6 space-y-4">
             <FlashMessages ok={ok} error={error} />
@@ -45,14 +45,14 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
               </SubmitButton>
             </form>
 
-            <div className="flex items-center gap-3 text-xs uppercase tracking-wide text-slate-400">
-              <span className="h-px flex-1 bg-slate-200" /> or <span className="h-px flex-1 bg-slate-200" />
+            <div className="flex items-center gap-3 text-xs uppercase tracking-wide text-muted">
+              <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
             </div>
 
             <form action={signInWithEmail} className="space-y-3">
               <input type="hidden" name="next" value={next} />
               <input name="email" type="email" required placeholder="you@example.com" className={input} autoComplete="email" />
-              <label className="flex items-start gap-2 text-xs text-slate-600">
+              <label className="flex items-start gap-2 text-xs text-ink-2">
                 <input type="checkbox" name="agree" className="mt-0.5" required />
                 <span>
                   I agree to the{" "}
@@ -71,7 +71,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
               </SubmitButton>
             </form>
           </div>
-          <p className="mt-6 text-xs text-slate-500">
+          <p className="mt-6 text-xs text-muted">
             Signing in with LinkedIn shares only your name, photo and email (scopes: openid, profile, email). Posting permission is a separate, optional step you choose later.
           </p>
         </div>

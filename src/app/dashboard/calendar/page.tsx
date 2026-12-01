@@ -46,22 +46,22 @@ export default async function CalendarPage() {
       {days.size === 0 ? (
         <EmptyState title="Nothing scheduled">
           Approve a draft and pick a time.{" "}
-          <Link href="/dashboard/drafts" className="text-indigo-600 underline">
+          <Link href="/dashboard/drafts" className="text-accent-ink underline">
             Go to drafts
           </Link>
         </EmptyState>
       ) : (
         <div className="space-y-3">
           {[...days.entries()].map(([day, list]) => (
-            <Card key={day} title={<span>{formatInTz(`${day}T12:00:00Z`, "UTC", { dateStyle: "full", timeStyle: undefined })} {day === today && <span className="text-indigo-600">· Today</span>}</span>}>
-              <ul className="divide-y divide-slate-100">
+            <Card key={day} title={<span>{formatInTz(`${day}T12:00:00Z`, "UTC", { dateStyle: "full", timeStyle: undefined })} {day === today && <span className="text-accent-ink">· Today</span>}</span>}>
+              <ul className="divide-y divide-line">
                 {list.map((it) => (
                   <li key={it.id + it.when} className="flex items-center justify-between gap-3 py-2 text-sm">
-                    <span className="w-16 shrink-0 text-slate-500">{formatInTz(it.when, tz, { dateStyle: undefined, timeStyle: "short" })}</span>
-                    <Link href={`/dashboard/drafts/${it.id}`} className="min-w-0 flex-1 truncate text-slate-900 hover:underline">
+                    <span className="w-16 shrink-0 text-muted">{formatInTz(it.when, tz, { dateStyle: undefined, timeStyle: "short" })}</span>
+                    <Link href={`/dashboard/drafts/${it.id}`} className="min-w-0 flex-1 truncate text-ink hover:underline">
                       {it.hook}
                     </Link>
-                    {it.via && <span className="text-xs text-slate-400">{it.via === "manual" ? "posted by you" : "via API"}</span>}
+                    {it.via && <span className="text-xs text-muted">{it.via === "manual" ? "posted by you" : "via API"}</span>}
                     <DraftStatusBadge draft={it.draft} />
                   </li>
                 ))}

@@ -46,7 +46,7 @@ export function ProfileCheckBadge({ check, reason, showReason = false }: { check
   return (
     <span className="inline-flex flex-col gap-1">
       {badge}
-      {reason && <span className="text-xs text-slate-600">{reason}</span>}
+      {reason && <span className="text-xs text-ink-2">{reason}</span>}
     </span>
   );
 }

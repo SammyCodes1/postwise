@@ -51,14 +51,14 @@ export default async function CopilotPage({ searchParams }: PageProps<"/dashboar
           </form>
           <ul className="mt-4 space-y-3">
             {assists.map((a) => (
-              <li key={a.id} className="rounded-lg border border-slate-200 p-3 text-sm">
+              <li key={a.id} className="rounded-lg border border-line p-3 text-sm">
                 <div className="flex items-start justify-between gap-2">
-                  <p className="text-slate-700">“{a.comment_text.slice(0, 240)}”</p>
+                  <p className="text-ink-2">“{a.comment_text.slice(0, 240)}”</p>
                   {a.label && <Badge color={labelColor[a.label]}>{a.label}{labelNeedsCaution(a.label) ? " · flagged" : ""}</Badge>}
                 </div>
                 {a.reply_drafts.map((r, i) => (
-                  <div key={i} className="mt-2 flex items-start justify-between gap-2 rounded bg-slate-50 p-2">
-                    <p className="text-slate-900">{r}</p>
+                  <div key={i} className="mt-2 flex items-start justify-between gap-2 rounded bg-paper-2 p-2">
+                    <p className="text-ink">{r}</p>
                     <CopyButton text={r} className={btn.ghost} />
                   </div>
                 ))}
@@ -97,11 +97,11 @@ export default async function CopilotPage({ searchParams }: PageProps<"/dashboar
             </form>
             <ul className="mt-4 space-y-3">
               {outreach.map((o) => (
-                <li key={o.id} className="rounded-lg border border-slate-200 p-3 text-sm">
-                  <p className="truncate text-slate-500">On: “{o.source_post_text.slice(0, 120)}”</p>
+                <li key={o.id} className="rounded-lg border border-line p-3 text-sm">
+                  <p className="truncate text-muted">On: “{o.source_post_text.slice(0, 120)}”</p>
                   {o.comment_drafts.map((c, i) => (
-                    <div key={i} className="mt-2 flex items-start justify-between gap-2 rounded bg-slate-50 p-2">
-                      <p className="text-slate-900">{c}</p>
+                    <div key={i} className="mt-2 flex items-start justify-between gap-2 rounded bg-paper-2 p-2">
+                      <p className="text-ink">{c}</p>
                       <CopyButton text={c} className={btn.ghost} />
                     </div>
                   ))}
@@ -117,11 +117,11 @@ export default async function CopilotPage({ searchParams }: PageProps<"/dashboar
           {targets.length === 0 ? (
             <EmptyState title="No one yet" />
           ) : (
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-line">
               {targets.map((t) => (
                 <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm">
                   <div>
-                    <p className="font-medium text-slate-900">
+                    <p className="font-medium text-ink">
                       {t.profile_url ? (
                         <a href={t.profile_url} target="_blank" rel="noreferrer" className="hover:underline">
                           {t.name}
@@ -133,8 +133,8 @@ export default async function CopilotPage({ searchParams }: PageProps<"/dashboar
                         <Badge key={tp}>{tp}</Badge>
                       ))}
                     </p>
-                    {t.why && <p className="text-slate-500">{t.why}</p>}
-                    <p className="text-xs text-slate-400">{t.last_engaged_at ? `Last engaged ${t.last_engaged_at.slice(0, 10)}` : "Not engaged yet"}</p>
+                    {t.why && <p className="text-muted">{t.why}</p>}
+                    <p className="text-xs text-muted">{t.last_engaged_at ? `Last engaged ${t.last_engaged_at.slice(0, 10)}` : "Not engaged yet"}</p>
                   </div>
                   <form action={deleteTarget}>
                     <input type="hidden" name="id" value={t.id} />
