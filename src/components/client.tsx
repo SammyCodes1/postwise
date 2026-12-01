@@ -1,6 +1,7 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
+import { toast } from "./toast";
 
 export function SubmitButton({ children, className, pendingText, confirm, id }: { children: ReactNode; className: string; pendingText?: string; confirm?: string; id?: string }) {
   const { pending } = useFormStatus();
@@ -28,6 +29,7 @@ export function CopyButton({ text, className, label = "Copy" }: { text: string; 
       onClick={async () => {
         await navigator.clipboard.writeText(text);
         setDone(true);
+        toast("Copied to clipboard.", { duration: 2500 });
         setTimeout(() => setDone(false), 1500);
       }}
     >

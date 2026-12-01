@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { MessageCircleReply, MessageSquarePlus, Users } from "lucide-react";
 import { CopyButton, SubmitButton } from "@/components/client";
 import { Badge, btn, Card, EmptyState, Field, FlashMessages, input, Notice, PageHeader } from "@/components/ui";
 import { labelNeedsCaution, type CommentLabel } from "@/lib/copilot";
@@ -15,7 +17,9 @@ type Outreach = { id: string; source_post_text: string; comment_drafts: string[]
 const labelColor: Record<CommentLabel, "green" | "blue" | "gray" | "red" | "amber"> = { genuine: "green", question: "blue", spam: "gray", hostile: "red", offer: "amber" };
 
 export default async function CopilotPage({ searchParams }: PageProps<"/dashboard/copilot">) {
-  const f = flash(await searchParams);
+  const sp = await searchParams;
+  const f = flash(sp);
+  const tab = sp.tab === "comment" || sp.tab === "people" ? sp.tab : "reply";
   const s = await getAppSession();
   let assists: Assist[] = [];
   let targets: Target[] = [];
@@ -40,8 +44,23 @@ export default async function CopilotPage({ searchParams }: PageProps<"/dashboar
           <Notice kind="warning">Reply and comment drafts need OPENAI_API_KEY. Comment labels still work offline.</Notice>
         </div>
       )}
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Card title="Reply to a comment on your post" description="Paste the comment. You'll get a label (genuine, question, spam, hostile, offer) and 2 replies. Pasted comments are deleted after 48 hours.">
+      <nav aria-label="Co-pilot tools" className="mb-4 inline-flex flex-wrap gap-1 rounded-[12px] border border-line bg-card p-1 text-sm">
+        {(
+          [
+            ["reply", "Reply to a comment", MessageCircleReply],
+            ["comment", "Comment on a post", MessageSquarePlus],
+            ["people", "People", Users],
+          ] as const
+        ).map(([k, label, Icon]) => (
+          <Link key={k} href={`/dashboard/copilot${k === "reply" ? "" : `?tab=${k}`}`} aria-current={tab === k ? "page" : undefined} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold transition ${tab === k ? "bg-accent-soft text-accent-ink" : "text-muted hover:text-ink"}`}>
+            <Icon aria-hidden className="h-4 w-4" /> {label}
+            {k === "people" && targets.length > 0 && <span className="text-xs text-muted">{targets.length}</span>}
+          </Link>
+        ))}
+      </nav>
+      <div className="animate-rise">
+        {tab === "reply" && (
+        <Card icon={<MessageCircleReply />} title="Reply to a comment on your post" description="Paste the comment. You'll get a label (genuine, question, spam, hostile, offer) and 2 replies. Pasted comments are deleted after 48 hours.">
           <form action={commentAssistAction} className="space-y-3">
             <textarea name="comment" rows={4} className={input} placeholder="Paste the comment text…" required />
             <input name="url" className={input} placeholder="Comment link (optional, https://www.linkedin.com/…)" />
@@ -78,9 +97,11 @@ export default async function CopilotPage({ searchParams }: PageProps<"/dashboar
             ))}
           </ul>
         </Card>
+        )}
 
+        {tab === "comment" && (
         <div id="outreach">
-          <Card title="Comment on someone else's post" description="Paste their post text. You get 3 thoughtful comment options to post manually. No automated commenting, ever.">
+          <Card icon={<MessageSquarePlus />} title="Comment on someone else's post" description="Paste their post text. You get 3 thoughtful comment options to post manually. No automated commenting, ever.">
             <form action={outreachAction} className="space-y-3">
               <textarea name="post_text" rows={4} className={input} placeholder="Paste the post text…" required />
               <select name="target_id" className={input} defaultValue="">
@@ -110,12 +131,14 @@ export default async function CopilotPage({ searchParams }: PageProps<"/dashboar
             </ul>
           </Card>
         </div>
+        )}
       </div>
 
-      <div id="people" className="mt-4">
-        <Card title="People to engage" description="A private list of people you want to build relationships with. Only what you type is stored. No invites or messages are ever sent.">
+      {tab === "people" && (
+      <div id="people">
+        <Card icon={<Users />} title="People to engage" description="A private list of people you want to build relationships with. Only what you type is stored. No invites or messages are ever sent.">
           {targets.length === 0 ? (
-            <EmptyState title="No one yet" />
+            <EmptyState icon={<Users />} title="No one yet">Add people you want to build relationships with. Only what you type is stored.</EmptyState>
           ) : (
             <ul className="divide-y divide-line">
               {targets.map((t) => (
@@ -159,6 +182,7 @@ export default async function CopilotPage({ searchParams }: PageProps<"/dashboar
           </form>
         </Card>
       </div>
+      )}
     </>
   );
 }

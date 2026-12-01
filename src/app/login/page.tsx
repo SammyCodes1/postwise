@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { Check } from "lucide-react";
 import { SubmitButton } from "@/components/client";
-import { btn, FlashMessages, input, Logo, Notice } from "@/components/ui";
+import { Badge, btn, FlashMessages, input, Logo, Notice } from "@/components/ui";
 import { configured } from "@/lib/env";
 import { signInWithEmail, signInWithLinkedIn } from "./actions";
 
@@ -14,13 +15,43 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const ready = configured.supabase();
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-6 py-12">
-      <div className="w-full max-w-md">
-        <Link href="/" className="mb-8 flex justify-center">
+    <main className="grid min-h-screen lg:grid-cols-2">
+      <aside className="hero-glow relative hidden flex-col justify-between border-r border-line p-10 lg:flex">
+        <Link href="/" aria-label="Postwise home">
           <Logo className="text-lg" />
         </Link>
-        <div className="rounded-2xl border border-line bg-card p-8 shadow-sm">
-          <h1 className="text-xl font-semibold text-ink">Log in or create an account</h1>
+        <div className="max-w-md">
+          <h2 className="font-display text-4xl font-semibold leading-tight text-ink">Every claim, traced to its source.</h2>
+          <p className="mt-3 text-ink-2">Postwise only lets a post through when it fits your profile and every fact matches your own proof.</p>
+          <div className="rotate3 mt-8 grid" aria-label="Examples of claims and their sources">
+            {[
+              ["Shipped v2 of the scheduler in March.", "github:you/scheduler · release v2.0.0"],
+              ["AWS Certified Solutions Architect.", "certificate.pdf · issued 2025-06-14"],
+              ["Cut the nightly job from 41 to 6 minutes.", "brag list · 12 Feb entry"],
+            ].map(([claim, src]) => (
+              <div key={claim} className="rounded-[14px] border border-line bg-card p-4 shadow-card">
+                <p className="text-sm text-ink">
+                  <span className="hl-supported">{claim}</span>
+                </p>
+                <div className="mt-3 flex items-center justify-between gap-2 text-xs">
+                  <span className="font-mono text-muted">{src}</span>
+                  <Badge color="green">
+                    <Check aria-hidden className="h-3 w-3" strokeWidth={3} /> Supported
+                  </Badge>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <p className="text-xs text-muted">Not affiliated with or endorsed by LinkedIn.</p>
+      </aside>
+      <div className="flex items-center justify-center px-6 py-12">
+      <div className="w-full max-w-md animate-rise">
+        <Link href="/" className="mb-8 flex justify-center lg:hidden">
+          <Logo className="text-lg" />
+        </Link>
+        <div className="rounded-[18px] border border-line bg-card p-8 shadow-card">
+          <h1 className="font-display text-2xl font-semibold text-ink">Log in or create an account</h1>
           <p className="mt-1 text-sm text-muted">Use LinkedIn&apos;s official sign-in or a one-time email link. We never ask for your LinkedIn password.</p>
 
           <div className="mt-6 space-y-4">
@@ -75,6 +106,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             Signing in with LinkedIn shares only your name, photo and email (scopes: openid, profile, email). Posting permission is a separate, optional step you choose later.
           </p>
         </div>
+      </div>
       </div>
     </main>
   );

@@ -1,3 +1,4 @@
+import { CreditCard, Database, Palette, Server, ShieldAlert, UserRound, Send as LinkedinIcon } from "lucide-react";
 import { SubmitButton } from "@/components/client";
 import { Badge, btn, Card, Field, FlashMessages, input, Notice, PageHeader } from "@/components/ui";
 import { configStatus } from "@/lib/env";
@@ -22,6 +23,17 @@ const CONFIG_LABELS: Record<string, string> = {
   email: "Email (Resend)",
   cron: "Scheduler secret (CRON_SECRET)",
 };
+
+const SECTIONS = [
+  ["profile-card", "Profile"],
+  ["linkedin-profile-section", "LinkedIn profile"],
+  ["appearance", "Appearance"],
+  ["linkedin", "Publishing"],
+  ["safety", "Safety"],
+  ["billing", "Plan & billing"],
+  ["data", "Your data"],
+  ["config", "Server config"],
+] as const;
 
 export default async function SettingsPage({ searchParams }: PageProps<"/dashboard/settings">) {
   const f = flash(await searchParams);
@@ -49,13 +61,23 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
 
   return (
     <>
-      <PageHeader title="Settings" />
+      <PageHeader eyebrow="Account" title="Settings" />
       <FlashMessages {...f} />
-      <div className="mb-4">
-        <LinkedInProfileCard profile={liProfile} back="/dashboard/settings" preview={s.mode === "preview"} />
-      </div>
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Card title="Profile">
+      <div className="grid gap-6 lg:grid-cols-[190px_minmax(0,1fr)]">
+      <nav aria-label="Settings sections" className="lg:sticky lg:top-20 lg:self-start">
+        <ul className="flex gap-1 overflow-x-auto text-sm lg:flex-col">
+          {SECTIONS.map(([id, label]) => (
+            <li key={id}>
+              <a href={`#${id}`} className="block whitespace-nowrap rounded-lg px-3 py-1.5 font-medium text-muted transition hover:bg-paper-2 hover:text-ink">
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div className="min-w-0 space-y-4 [&>*]:scroll-mt-20">
+        <div id="profile-card">
+        <Card icon={<UserRound />} title="Profile">
           <form action={updateProfile} className="space-y-3">
             <Field label="Display name">
               <input name="display_name" className={input} defaultValue={profile?.display_name ?? ""} />
@@ -69,14 +91,18 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
             <SubmitButton className={btn.primary}>Save</SubmitButton>
           </form>
         </Card>
+        </div>
+        <div id="linkedin-profile-section">
+          <LinkedInProfileCard profile={liProfile} back="/dashboard/settings" preview={s.mode === "preview"} />
+        </div>
 
-        <Card id="appearance" title="Appearance" description="System follows your device's light or dark setting. Saved on this device only.">
+        <Card id="appearance" icon={<Palette />} title="Appearance" description="System follows your device's light or dark setting. Saved on this device only.">
           <ThemeSelect />
           <p className="mt-3 text-xs text-muted">Animations are turned off automatically if your device asks for reduced motion.</p>
         </Card>
 
         <div id="linkedin">
-          <Card title="LinkedIn publishing" description="Optional. Lets Postwise publish posts you approved, at the time you chose, using LinkedIn's official API (Share on LinkedIn).">
+          <Card icon={<LinkedinIcon />} title="LinkedIn publishing" description="Optional. Lets Postwise publish posts you approved, at the time you chose, using LinkedIn's official API (Share on LinkedIn).">
             {conn ? (
               <div className="space-y-3 text-sm">
                 <p>
@@ -120,7 +146,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
         </div>
 
         <div id="safety">
-          <Card title="Safety" description="A kill switch for everything, plus a weekly check-in. LinkedIn errors (401/403, repeated failures) pause your account automatically.">
+          <Card icon={<ShieldAlert />} title="Safety" description="A kill switch for everything, plus a weekly check-in. LinkedIn errors (401/403, repeated failures) pause your account automatically.">
             <div className="space-y-4 text-sm">
               {profile?.paused ? (
                 <form action={setPaused}>
@@ -161,7 +187,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
         </div>
 
         <div id="billing">
-          <Card title="Plan & billing" description="Paystack subscriptions, billed in Naira.">
+          <Card icon={<CreditCard />} title="Plan & billing" description="Paystack subscriptions, billed in Naira.">
             <p className="mb-3 text-sm">
               Current plan: <Badge color="blue">{plan.label}</Badge> {sub && <span className="text-muted">({sub.status}{sub.current_period_end ? `, renews ${formatInTz(sub.current_period_end, tz, { timeStyle: undefined })}` : ""})</span>}
             </p>
@@ -191,7 +217,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
           </Card>
         </div>
 
-        <Card title="Your data" description="Export everything we store about you, or delete it all.">
+        <Card id="data" icon={<Database />} title="Your data" description="Export everything we store about you, or delete it all.">
           <div className="space-y-4 text-sm">
             <a href="/api/account/export" className={btn.secondary}>
               Download my data (JSON)
@@ -207,7 +233,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
           </div>
         </Card>
 
-        <Card title="Server configuration" description="Which integrations are configured on this deployment (values are never shown).">
+        <Card id="config" icon={<Server />} title="Server configuration" description="Which integrations are configured on this deployment (values are never shown).">
           <ul className="space-y-1 text-sm">
             {Object.entries(cfg).map(([k, v]) => (
               <li key={k} className="flex items-center justify-between">
@@ -217,6 +243,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
             ))}
           </ul>
         </Card>
+      </div>
       </div>
     </>
   );

@@ -257,3 +257,44 @@ kbd.kbd {
   background: var(--card);
   color: var(--ink-2);
 }
+
+/* Landing demo: a claim gets highlighted, then verified. Loops; static under reduced motion. */
+@keyframes sweep {
+  0%, 12% { background-size: 0% 100%; }
+  30%, 100% { background-size: 100% 100%; }
+}
+@keyframes verdict {
+  0%, 28% { opacity: 0; transform: scale(0.7); }
+  36%, 100% { opacity: 1; transform: scale(1); }
+}
+.demo-hl {
+  background-image: linear-gradient(var(--proof-soft), var(--proof-soft));
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  box-shadow: inset 0 -2px 0 var(--proof);
+  border-radius: 4px;
+  padding: 0 2px;
+  animation: sweep 6s ease-out infinite both;
+}
+.demo-hl.d2 { animation-delay: 0.8s; }
+.demo-verdict { animation: verdict 6s ease-out infinite both; }
+.demo-verdict.d2 { animation-delay: 0.8s; }
+.hero-glow {
+  background:
+    radial-gradient(600px 300px at 85% 10%, var(--accent-soft), transparent 70%),
+    radial-gradient(500px 260px at 0% 90%, var(--info-soft), transparent 70%);
+}
+
+/* Login panel: three claim -> source examples take turns. */
+@keyframes rotate3 {
+  0% { opacity: 0; transform: translateY(6px); }
+  4%, 30% { opacity: 1; transform: none; }
+  34%, 100% { opacity: 0; transform: translateY(-6px); }
+}
+.rotate3 > * { animation: rotate3 12s ease-in-out infinite both; grid-area: 1 / 1; }
+.rotate3 > *:nth-child(2) { animation-delay: 4s; }
+.rotate3 > *:nth-child(3) { animation-delay: 8s; }
+@media (prefers-reduced-motion: reduce) {
+  .rotate3 > * { animation: none !important; opacity: 0; }
+  .rotate3 > *:first-child { opacity: 1; }
+}

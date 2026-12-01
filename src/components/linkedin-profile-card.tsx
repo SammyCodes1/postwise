@@ -1,4 +1,5 @@
 import { SubmitButton } from "./client";
+import { FileDrop } from "./file-drop";
 import { Badge, btn, Card, Field, input, Notice } from "./ui";
 import type { StoredLinkedInProfile } from "@/lib/services/profile";
 import { importLinkedInExport, saveLinkedInProfileManual } from "@/app/dashboard/voice/profile-actions";
@@ -24,7 +25,7 @@ export function LinkedInProfileCard({ profile, back, preview = false }: { profil
           </div>
         )}
         {profile && (
-          <div className="mb-5 rounded-lg bg-paper-2 p-4 text-sm">
+          <div className="mb-5 rounded-xl border border-line bg-paper p-4 text-sm">
             {profile.headline && <p className="font-medium text-ink">{profile.headline}</p>}
             {profile.about && <p className="mt-1 line-clamp-3 text-ink-2">{profile.about}</p>}
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
@@ -46,7 +47,7 @@ export function LinkedInProfileCard({ profile, back, preview = false }: { profil
               <li>Pick the files you want (Profile and Shares), request the archive, and download it when LinkedIn emails you.</li>
               <li>Upload the .zip, or just Profile.csv and Shares.csv (max 5 MB).</li>
             </ol>
-            <input type="file" name="files" multiple accept=".zip,.csv,application/zip,text/csv" className="block text-sm" />
+            <FileDrop name="files" multiple accept=".zip,.csv,application/zip,text/csv" hint=".zip, or Profile.csv and Shares.csv · max 5 MB" />
             <SubmitButton className={btn.primary} pendingText="Importing…">
               Import export
             </SubmitButton>

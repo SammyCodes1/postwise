@@ -1,5 +1,10 @@
+import { BarChart3 } from "lucide-react";
+import { BarChart, HBars, SlotHeat } from "@/components/charts";
 import { SubmitButton } from "@/components/client";
-import { Badge, btn, Card, EmptyState, FlashMessages, input, Notice, PageHeader } from "@/components/ui";
+import { Badge, btn, Card, EmptyState, Eyebrow, FlashMessages, input, Notice, PageHeader, surface } from "@/components/ui";
+import { pillarBreakdown, SLOT_BUCKETS, slotHeat, weeklySeries, type ActivityPost } from "@/lib/activity";
+import { sampleActivity } from "@/lib/sample";
+import { loadActivity } from "@/lib/services/activity";
 import { configured, env } from "@/lib/env";
 import { flash } from "@/lib/page";
 import { latestSnapshot, type WeeklyMetrics } from "@/lib/reports";
@@ -19,8 +24,9 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/dashbo
   let pubs: PubRow[] = [];
   let report: WeeklyMetrics | null = null;
   const ws = weekStart(new Date(nowMs()), tz);
+  let activity: ActivityPost[] = [];
   if (s.mode === "live") {
-    const [p, r] = await Promise.all([
+    const [p, r, a] = await Promise.all([
       s.supabase
         .from("publications")
         .select("id, published_at, published_via, post_url, drafts(hook, body), stats_snapshots(*)")
@@ -29,10 +35,21 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/dashbo
         .order("published_at", { ascending: false })
         .limit(30),
       s.supabase.from("weekly_reports").select("metrics").eq("user_id", s.user.id).eq("week_start", ws).maybeSingle(),
+      loadActivity(s.supabase, s.user.id, 90),
     ]);
+    activity = a;
     pubs = (p.data ?? []) as unknown as PubRow[];
     report = (r.data?.metrics as WeeklyMetrics | undefined) ?? null;
+  } else {
+    activity = sampleActivity(nowMs());
   }
+  const sample = s.mode === "preview";
+  const weeks = weeklySeries(activity, new Date(nowMs()), tz, 8);
+  const totalImp = weeks.reduce((n, w) => n + w.impressions, 0);
+  const totalEng = weeks.reduce((n, w) => n + w.engagement, 0);
+  const logged = weeks.reduce((n, w) => n + w.logged, 0);
+  const postsN = weeks.reduce((n, w) => n + w.posts, 0);
+  const wkLabel = (d: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`));
 
   return (
     <>
@@ -41,6 +58,43 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/dashbo
         description="LinkedIn doesn't give new apps any analytics, so you log your own numbers (10 seconds per post, or upload a screenshot). This is your data."
       />
       <FlashMessages {...f} />
+      <section className="mb-6" aria-labelledby="trends-h">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 id="trends-h" className="font-display text-xl font-semibold">
+            Last 8 weeks
+          </h2>
+          {sample ? <Badge>Sample data</Badge> : <span className="text-xs text-muted">From the stats you logged ({logged} of {postsN} posts)</span>}
+        </div>
+        {postsN === 0 ? (
+          <EmptyState icon={<BarChart3 />} title="No posts in the last 8 weeks">
+            Publish or mark a post as posted, then log its numbers below. Charts fill in as you go.
+          </EmptyState>
+        ) : (
+          <div className="stagger grid gap-4 lg:grid-cols-3">
+            <div className={`${surface} p-5 lg:col-span-2`}>
+              <div className="mb-4 grid grid-cols-3 gap-3">
+                {[
+                  ["Posts", postsN.toLocaleString()],
+                  ["Impressions", totalImp.toLocaleString()],
+                  ["Engagement", totalImp ? `${((totalEng / totalImp) * 100).toFixed(1)}%` : "—"],
+                ].map(([k, v]) => (
+                  <div key={k}>
+                    <Eyebrow>{k}</Eyebrow>
+                    <p className="font-display text-2xl font-semibold">{v}</p>
+                  </div>
+                ))}
+              </div>
+              <BarChart label="Impressions per week" points={weeks.map((w) => ({ label: wkLabel(w.weekStart), value: w.impressions, note: `${w.posts} posts, ${w.logged} logged` }))} />
+            </div>
+            <Card title="By pillar" description="Average impressions per post.">
+              <HBars label="Average impressions by pillar" rows={pillarBreakdown(activity).map((p) => ({ name: p.name, value: p.avgImpressions, sub: `${p.posts} post${p.posts === 1 ? "" : "s"}` }))} />
+            </Card>
+            <Card title="Best time slots" description={`Average impressions by weekday and time (${tz}). Empty = no logged posts yet.`} className="lg:col-span-3">
+              <SlotHeat label="Average impressions by weekday and time of day" grid={slotHeat(activity, tz)} cols={SLOT_BUCKETS.map((b) => b.label)} />
+            </Card>
+          </div>
+        )}
+      </section>
       {env.cmAnalyticsEnabled() ? (
         <div className="mb-4">
           <Notice kind="info">Automatic analytics (Community Management API) is enabled: snapshots at +1h, +3h and +24h are collected for connected accounts.</Notice>
@@ -90,9 +144,9 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/dashbo
         </Card>
       </div>
 
-      <h2 className="mb-2 mt-6 text-sm font-semibold uppercase tracking-wide text-muted">Stats check-in</h2>
+      <h2 className="mb-3 mt-8 font-display text-xl font-semibold">Stats check-in</h2>
       {pubs.length === 0 ? (
-        <EmptyState title="No published posts yet" />
+        <EmptyState icon={<BarChart3 />} title="No published posts yet">When you post (or mark a post as posted), it shows up here so you can log its numbers in 10 seconds.</EmptyState>
       ) : (
         <div className="space-y-3">
           {pubs.map((p) => {

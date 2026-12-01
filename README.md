@@ -30,9 +30,10 @@ You add sources: GitHub repos, your résumé or notes, links. Postwise breaks th
 | Co-pilot | Paste in comments → classify + draft replies (copy only); outreach drafts for people *you* pick (copy only, never sent) |
 | Billing | Paystack subscriptions (Free / Creator / Pro), plan limits, manage link |
 | Account | Consent record, JSON export, delete account |
+| Interface ("Proof Press") | Light and dark themes (follows your device, toggle in the top bar or Settings → Appearance), Ctrl/⌘+K command palette, draft workbench with inline claim highlights + live LinkedIn preview (desktop/mobile, "…see more" fold), gate stepper (profile check → fact-check → approve), drag-to-reschedule calendar with undo, Today dashboard with streak heatmap and charts from your logged stats, keyboard shortcuts on the draft page (A approve, R re-check, J/K next/previous), toasts with undo for reject/delete. Animations are plain CSS and switch off under `prefers-reduced-motion`. |
 | CM analytics | Community Management API snapshots (+1h/+3h/+24h) behind `FEATURE_CM_ANALYTICS=false` (off by default) |
 
-Stack: Next.js 16 (App Router), TypeScript, Tailwind 4, Supabase (Postgres + Auth + Storage + pg_cron + pgvector), OpenAI (optional), Paystack, Vitest + PGlite for tests.
+Stack: Next.js 16 (App Router), TypeScript, Tailwind 4, Supabase (Postgres + Auth + Storage + pg_cron + pgvector), OpenAI (optional), Paystack, Vitest + PGlite for tests. UI libraries: `lucide-react` (icons), `cmdk` (command palette), `@dnd-kit/core` + `@dnd-kit/utilities` (calendar drag and drop, keyboard accessible).
 
 ---
 

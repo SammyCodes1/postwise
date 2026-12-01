@@ -26,7 +26,11 @@ describe("crypto", () => {
   });
   it("rejects tampering and wrong keys", () => {
     const c = encryptSecret("x", key);
-    const tampered = c.slice(0, -2) + (c.endsWith("A") ? "B" : "A") + c.slice(-1);
+    // Flip a ciphertext byte (editing the last base64 char can land on padding bits and change nothing).
+    const [v, data] = c.split(".");
+    const buf = Buffer.from(data, "base64");
+    buf[buf.length - 1] ^= 0xff;
+    const tampered = `${v}.${buf.toString("base64")}`;
     expect(() => decryptSecret(tampered, key)).toThrow();
     expect(() => decryptSecret(c, Buffer.alloc(32, 8).toString("base64"))).toThrow();
     expect(() => encryptSecret("x", "short")).toThrow(/32 bytes/);

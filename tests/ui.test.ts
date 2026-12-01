@@ -23,3 +23,22 @@ describe("preview sample list", () => {
     expect(sampleScheduled("sample-sched-2", now)?.scheduled_for).toBe("2026-12-04T11:00:00.000Z");
   });
 });
+
+import { onboardingStep } from "@/lib/onboarding";
+
+describe("onboardingStep", () => {
+  const none = { profile: false, voice: false, proof: false, pillars: false };
+  it("starts at the first unfinished step", () => {
+    expect(onboardingStep(none, undefined)).toBe("profile");
+    expect(onboardingStep({ ...none, profile: true }, undefined)).toBe("voice");
+    expect(onboardingStep({ profile: true, voice: true, proof: false, pillars: true }, undefined)).toBe("proof");
+  });
+  it("honours a valid ?step and ignores junk", () => {
+    expect(onboardingStep(none, "pillars")).toBe("pillars");
+    expect(onboardingStep(none, "admin")).toBe("profile");
+    expect(onboardingStep(none, ["voice"])).toBe("profile");
+  });
+  it("is done when everything is done", () => {
+    expect(onboardingStep({ profile: true, voice: true, proof: true, pillars: true }, undefined)).toBe("done");
+  });
+});
