@@ -56,14 +56,64 @@ const SAMPLES: Record<string, Pick<Draft, "id" | "topic_text" | "hook" | "body" 
   },
 };
 
-export function sampleDraft(id: string): { draft: Draft; claims: Claim[] } {
+export type ResearchFact = { id: string; fact_text: string; source_url: string; source_title: string | null; evidence_excerpt: string | null };
+export type DraftResearch = { topic: string; createdAt: string; facts: ResearchFact[] };
+
+// Real findings quoted from the official PostgreSQL 18 release announcement (posted 2025-09-25).
+const PG18 = "https://www.postgresql.org/about/news/postgresql-18-released-3142/";
+const PG18_TITLE = "PostgreSQL 18 Released!";
+export const SAMPLE_RESEARCH: DraftResearch = {
+  topic: "What PostgreSQL 18's asynchronous I/O means for backend developers",
+  createdAt: "2026-12-01T08:00:00Z",
+  facts: [
+    { id: "r1", fact_text: "PostgreSQL 18 was announced by the PostgreSQL Global Development Group on 2025-09-25.", source_url: PG18, source_title: PG18_TITLE, evidence_excerpt: "Posted on 2025-09-25 by PostgreSQL Global Development Group" },
+    { id: "r2", fact_text: "PostgreSQL 18 introduces an asynchronous I/O (AIO) subsystem that lets it issue multiple I/O requests concurrently.", source_url: PG18, source_title: PG18_TITLE, evidence_excerpt: "AIO lets PostgreSQL issue multiple I/O requests concurrently instead of waiting for each to finish in sequence." },
+    { id: "r3", fact_text: "The new I/O subsystem has demonstrated up to 3x performance improvements when reading from storage.", source_url: PG18, source_title: PG18_TITLE, evidence_excerpt: "a new I/O subsystem that has demonstrated up to 3× performance improvements when reading from storage" },
+    { id: "r4", fact_text: "AIO in PostgreSQL 18 supports sequential scans, bitmap heap scans and vacuum.", source_url: PG18, source_title: PG18_TITLE, evidence_excerpt: "AIO operations supported in PostgreSQL 18 include sequential scans, bitmap heap scans, and vacuum." },
+    { id: "r5", fact_text: "PostgreSQL 18 adds a uuidv7() function for better indexing and read performance for UUIDs.", source_url: PG18, source_title: PG18_TITLE, evidence_excerpt: "the database-friendly uuidv7() function that provides better indexing and read performance for UUIDs" },
+  ],
+};
+
+const RESEARCHED = {
+  id: "sample-researched",
+  topic_text: SAMPLE_RESEARCH.topic,
+  hook: "PostgreSQL 18 stopped waiting on disk reads one at a time.",
+  body: "The new asynchronous I/O subsystem lets Postgres issue multiple I/O requests concurrently.\nThe release announcement reports up to 3x faster reads from storage, for sequential scans, bitmap heap scans and vacuum.\n\nMy take: before reaching for a cache, check whether your slow job is just a big sequential scan. Upgrading might be the cheaper fix.",
+  hashtags: ["postgres", "backend"],
+};
+
+export function sampleDraft(id: string): { draft: Draft; claims: Claim[]; research: DraftResearch | null } {
+  if (id === RESEARCHED.id) {
+    const s = RESEARCHED;
+    const a = heuristicAlignment(`${s.hook}\n\n${s.body}\n${s.hashtags.map((h) => `#${h}`).join(" ")}`, SAMPLE_PROFILE);
+    const draft: Draft = { ...base, ...s, status: "ready", factcheck_status: "pass", profile_check: a.verdict, profile_check_reason: a.reason, research_source_id: "sample-research" };
+    const claim = (n: number, text: string, type: Claim["claim_type"], fact: ResearchFact | null): Claim => ({
+      id: `rc${n}`,
+      draft_id: s.id,
+      claim_text: text,
+      claim_type: type,
+      verdict: fact ? "supported" : "opinion",
+      source_fact_ids: fact ? [fact.id] : [],
+      explanation: fact ? `Matches web research: "${fact.fact_text}"` : "Opinion or lesson, so no proof needed.",
+      evidence_excerpt: fact?.evidence_excerpt ?? null,
+      resolved_by_user: null,
+    });
+    const f = SAMPLE_RESEARCH.facts;
+    const claims = [
+      claim(1, "The new asynchronous I/O subsystem lets Postgres issue multiple I/O requests concurrently.", "fact", f[1]),
+      claim(2, "The release announcement reports up to 3x faster reads from storage.", "metric", f[2]),
+      claim(3, "It covers sequential scans, bitmap heap scans and vacuum.", "fact", f[3]),
+      claim(4, "Before reaching for a cache, check whether your slow job is just a big sequential scan.", "opinion", null),
+    ];
+    return { draft, claims, research: SAMPLE_RESEARCH };
+  }
   const s = SAMPLES[id] ?? SAMPLES.sample;
   const a = heuristicAlignment(`${s.hook}\n\n${s.body}\n${s.hashtags.map((h) => `#${h}`).join(" ")}`, SAMPLE_PROFILE);
-  const draft: Draft = { ...base, ...s, status: "ready", factcheck_status: "pass", profile_check: a.verdict, profile_check_reason: a.reason };
+  const draft: Draft = { ...base, ...s, status: "ready", factcheck_status: "pass", profile_check: a.verdict, profile_check_reason: a.reason, research_source_id: null };
   const claims: Claim[] = [
     { id: "c1", draft_id: s.id, claim_text: s.hook, claim_type: "opinion", verdict: "opinion", source_fact_ids: [], explanation: "Opinion or lesson, so no proof needed.", evidence_excerpt: null, resolved_by_user: null },
   ];
-  return { draft, claims };
+  return { draft, claims, research: null };
 }
 
-export const SAMPLE_IDS = Object.keys(SAMPLES);
+export const SAMPLE_IDS = [...Object.keys(SAMPLES), RESEARCHED.id];

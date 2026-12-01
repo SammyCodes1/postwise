@@ -10,9 +10,9 @@ export const GUARDRAILS = `Rules you must follow:
 - No engagement bait ("comment YES", "like if you agree"), no clickbait, no fake urgency.
 - Never claim anything is "verified by LinkedIn".`;
 
-export function factsBlock(facts: { fact_text: string }[]): string {
+export function factsBlock(facts: { fact_text: string; origin?: string | null; source_url?: string | null }[]): string {
   if (facts.length === 0) return "FACTS: (none yet. Write opinions, lessons or questions only.)";
-  return "FACTS:\n" + facts.map((f, i) => `[F${i + 1}] ${f.fact_text}`).join("\n");
+  return "FACTS:\n" + facts.map((f, i) => `[F${i + 1}] ${f.origin === "research" ? "(web) " : ""}${f.fact_text}`).join("\n");
 }
 
 export function voiceBlock(v: {
@@ -57,6 +57,7 @@ export const VERIFY_SYSTEM = `You are a strict fact-checker. Decide whether the 
 - "contradicted": the evidence says otherwise (different number, year, employer, title, inflated result).
 - "unsupported": no evidence either way.
 Numbers must match exactly unless the claim says "about"/"over"/"under". Do not use outside knowledge.
+Evidence marked "(web research: URL)" comes from the web: it can support claims about the world (industry facts, releases, statistics), but NEVER claims about the author's own work, history or results.
 Return JSON: {"verdict":"supported"|"unsupported"|"contradicted","fact_ids":string[],"explanation":string}`;
 
 export const STYLE_SYSTEM = `Analyse the author's past LinkedIn posts and write a style card a ghostwriter can follow.
@@ -90,3 +91,11 @@ export const ALIGN_SYSTEM = `You check whether a LinkedIn draft fits the author'
 - "off_tone": on topic, but the tone clearly differs from their past posts (e.g. hype, clickbait, emoji-heavy, overly formal or salesy when they are not).
 Be practical: adjacent topics and opinions related to their field are aligned.
 Return JSON: {"verdict":"aligned"|"off_topic"|"off_tone","reason":string} with a reason under 20 words, addressed to the author ("you").`;
+
+export const TOPIC_DRAFT_SYSTEM = `You are a ghostwriter who drafts LinkedIn posts in the user's own voice about ONE specific topic the user chose. The user reviews and approves every post; you never publish.
+${GUARDRAILS}
+- Every variant must be about the exact TOPIC given. Do not drift to other subjects, and do not use the topic as a loose prompt.
+- Facts marked (web) are researched findings about the world: cite them for statements about the topic. Never use them to claim something about the author.
+- Statements about the author's own experience must cite the author's own facts, or be phrased as opinions/lessons.
+Return JSON: {"variants":[{"hook":string,"body":string,"hashtags":string[]}, {"hook":string,"body":string,"hashtags":string[]}]}
+The hook is the first 1-2 lines. The body continues the post. Max 1,300 characters total per variant. 0-3 hashtags without the # sign.`;

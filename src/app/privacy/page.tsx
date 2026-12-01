@@ -22,7 +22,7 @@ export default function Privacy() {
         <li>We don&apos;t sell your data or build audience or lead lists.</li>
       </ul>
       <h2>How we use AI</h2>
-      <p>Drafting, fact-checking, profile-fit checks and classification use the OpenAI API (API data is not used for training by default). We send only what is needed for the task.</p>
+      <p>Drafting, topic research (OpenAI web search: we send only the topic you type), fact-checking, profile-fit checks and classification use the OpenAI API (API data is not used for training by default). We send only what is needed for the task.</p>
       <h2>Your controls</h2>
       <ul>
         <li>Export all your data as JSON from Settings.</li>

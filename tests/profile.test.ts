@@ -178,7 +178,8 @@ describe("OpenAI client", () => {
     expect(url).toBe("https://api.openai.com/v1/chat/completions");
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer test-key");
     const body = JSON.parse(String(init.body));
-    expect(body).toMatchObject({ model: "gpt-4o-mini", response_format: { type: "json_object" } });
+    expect(body).toMatchObject({ model: "gpt-6-luna", response_format: { type: "json_object" } });
+    expect(body.temperature).toBeUndefined(); // gpt-6-luna is a reasoning model
     expect(body.messages[0].content).toMatch(/JSON/);
   });
   it("embeddings request 768 dimensions and come back normalized", async () => {

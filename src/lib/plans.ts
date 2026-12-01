@@ -12,6 +12,7 @@ export type PlanLimits = {
   maxSources: number | null;
   copilotPerMonth: number | null;
   llmCallsPerWeek: number | null;
+  researchPerWeek: number | null; // topic research runs (web search costs extra)
   images: boolean;
   weeklyReportImage: boolean;
   features: string[];
@@ -27,9 +28,10 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     maxSources: 1,
     copilotPerMonth: 5,
     llmCallsPerWeek: 15,
+    researchPerWeek: 2,
     images: false,
     weeklyReportImage: true,
-    features: ["3 fact-checked drafts a week", "Copy-paste publishing", "1 source (GitHub or resume)", "Manual stats", "Basic weekly report"],
+    features: ["3 fact-checked drafts a week", "Copy-paste publishing", "2 researched topics a week", "1 source (GitHub or resume)", "Manual stats", "Basic weekly report"],
   },
   creator: {
     label: "Creator",
@@ -40,9 +42,10 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     maxSources: null,
     copilotPerMonth: 30,
     llmCallsPerWeek: 250,
+    researchPerWeek: 20,
     images: true,
     weeklyReportImage: true,
-    features: ["1 approved post a day via one-tap publish", "All sources", "14-day rotation", "Comment & outreach co-pilot (30/mo)", "Weekly image report"],
+    features: ["1 approved post a day via one-tap publish", "All sources", "20 researched topics a week", "14-day rotation", "Comment & outreach co-pilot (30/mo)", "Weekly image report"],
   },
   pro: {
     label: "Pro",
@@ -53,9 +56,10 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     maxSources: null,
     copilotPerMonth: null,
     llmCallsPerWeek: 800,
+    researchPerWeek: 60,
     images: true,
     weeklyReportImage: true,
-    features: ["Up to 3 approved posts a day", "Unlimited co-pilot", "Images", "Auto analytics once LinkedIn approves (CM API)"],
+    features: ["Up to 3 approved posts a day", "Unlimited co-pilot", "60 researched topics a week", "Images", "Auto analytics once LinkedIn approves (CM API)"],
   },
 };
 
@@ -71,9 +75,10 @@ export type Usage = {
   copilotThisMonth: number;
   llmCallsThisWeek: number;
   publishedToday: number;
+  researchThisWeek?: number;
 };
 
-export type Action = "draft" | "source" | "copilot" | "llm" | "api_publish" | "image";
+export type Action = "draft" | "source" | "copilot" | "llm" | "api_publish" | "image" | "research";
 
 export function checkLimit(plan: string, action: Action, usage: Usage, dailyCap = 1): LimitCheck {
   const p = planOf(plan);
@@ -99,5 +104,10 @@ export function checkLimit(plan: string, action: Action, usage: Usage, dailyCap 
     }
     case "image":
       return p.images ? { ok: true } : over("Images are on paid plans.");
+    case "research": {
+      if (p.researchPerWeek !== null && (usage.researchThisWeek ?? 0) >= p.researchPerWeek)
+        return over(`The ${p.label} plan includes ${p.researchPerWeek} researched topic${p.researchPerWeek === 1 ? "" : "s"} a week.`);
+      return checkLimit(plan, "draft", usage);
+    }
   }
 }

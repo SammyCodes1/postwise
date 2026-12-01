@@ -48,7 +48,32 @@ export function retrieveByKeywords(claim: string, facts: FactRef[], k = 3): Fact
 }
 
 export function factEvidence(f: FactRef): string {
-  return `${f.fact_text}\n${f.evidence_excerpt ?? ""}`;
+  const web = f.origin === "research" ? ` (web research${f.source_url ? `: ${f.source_url}` : ""})` : "";
+  return `${f.fact_text}${web}\n${f.evidence_excerpt ?? ""}`;
+}
+
+const FIRST_PERSON = /\b(i|i'm|i've|i'd|i'll|me|my|mine|we|we're|we've|our|ours|us)\b/i;
+
+/** True when a sentence makes a claim about the author (first person). */
+export function isAboutAuthor(text: string): boolean {
+  return FIRST_PERSON.test(text.replace(/[’]/g, "'").replace(/\bI\/O\b/gi, "io"));
+}
+
+/**
+ * Web research can back claims about the world, never claims about the author.
+ * If a first-person claim is "supported" only by research findings, downgrade it.
+ */
+export function applyResearchScope(claim: CheckedClaim, facts: FactRef[]): CheckedClaim {
+  if (claim.verdict !== "supported" || !isAboutAuthor(claim.claim_text)) return claim;
+  const used = facts.filter((f) => claim.source_fact_ids.includes(f.id));
+  if (used.length > 0 && used.some((f) => f.origin !== "research")) return claim;
+  return {
+    ...claim,
+    verdict: "unsupported",
+    source_fact_ids: [],
+    explanation: "Web research can't prove things about you. Add your own source, or rephrase it as an opinion.",
+    evidence_excerpt: null,
+  };
 }
 
 export function heuristicVerify(

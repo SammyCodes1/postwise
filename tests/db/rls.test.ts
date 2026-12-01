@@ -176,6 +176,76 @@ describe("privilege boundaries", () => {
   });
 });
 
+describe("topic research", () => {
+  async function researchSource(userId: string) {
+    const { rows } = await asService(db, () =>
+      db.query<{ id: string }>("insert into sources (user_id, type, title) values ($1, 'research', 'Research: Postgres 18') returning id", [userId]),
+    );
+    return rows[0].id;
+  }
+
+  it("only the server can write research findings; users can read and delete them", async () => {
+    const src = await researchSource(A);
+    await asService(db, () =>
+      db.query(
+        "insert into source_facts (user_id, source_id, fact_text, fact_type, origin, source_url, topic) values ($1, $2, 'PostgreSQL 18 adds async I/O.', 'finding', 'research', 'https://www.postgresql.org/about/news/postgresql-18-released-3142/', 'Postgres 18')",
+        [A, src],
+      ),
+    );
+    await expectError(
+      asUser(db, A, () =>
+        db.query("insert into source_facts (user_id, source_id, fact_text, fact_type, origin, source_url) values ($1, $2, 'forged finding', 'finding', 'research', 'https://x.example')", [A, src]),
+      ),
+      /server only/,
+    );
+    await expectError(asUser(db, A, () => db.query("update source_facts set fact_text = 'edited finding' where source_id = $1", [src])), /server only/);
+    const mine = await asUser(db, A, () => db.query<{ origin: string; user_confirmed: boolean }>("select origin, user_confirmed from source_facts where source_id = $1", [src]));
+    expect(mine.rows).toEqual([{ origin: "research", user_confirmed: false }]);
+    const theirs = await asUser(db, B, () => db.query("select id from source_facts where source_id = $1", [src]));
+    expect(theirs.rows).toHaveLength(0);
+    await asUser(db, A, () => db.query("delete from source_facts where source_id = $1", [src]));
+  });
+
+  it("research findings must carry a URL and the 'finding' type", async () => {
+    const src = await researchSource(A);
+    await expectError(
+      asService(db, () => db.query("insert into source_facts (user_id, source_id, fact_text, fact_type, origin) values ($1, $2, 'no url', 'finding', 'research')", [A, src])),
+    );
+    await expectError(
+      asService(db, () =>
+        db.query("insert into source_facts (user_id, source_id, fact_text, fact_type, origin, source_url) values ($1, $2, 'bad url', 'finding', 'research', 'ftp://x')", [A, src]),
+      ),
+    );
+  });
+
+  it("users can't relabel their own facts as research", async () => {
+    const { rows } = await asUser(db, A, () => db.query<{ id: string }>("insert into sources (user_id, type, title) values ($1, 'manual', 'Brag list') returning id", [A]));
+    const f = await asUser(db, A, () =>
+      db.query<{ id: string }>("insert into source_facts (user_id, source_id, fact_text, fact_type) values ($1, $2, 'Built a queue', 'project') returning id", [A, rows[0].id]),
+    );
+    await expectError(asUser(db, A, () => db.query("update source_facts set origin = 'research' where id = $1", [f.rows[0].id])), /origin|server only/);
+  });
+
+  it("drafts can only link the user's own research source", async () => {
+    const mine = await researchSource(A);
+    const theirs = await researchSource(B);
+    await asUser(db, A, () => db.query("insert into drafts (user_id, body, research_source_id) values ($1, 'topic draft', $2)", [A, mine]));
+    await expectError(asUser(db, A, () => db.query("insert into drafts (user_id, body, research_source_id) values ($1, 'x', $2)", [A, theirs])));
+  });
+
+  it("research drafts keep the same approval gate (fact-check pass + profile aligned)", async () => {
+    const src = await researchSource(A);
+    const { rows } = await asUser(db, A, () => db.query<{ id: string }>("insert into drafts (user_id, body, research_source_id) values ($1, 'researched', $2) returning id", [A, src]));
+    const id = rows[0].id;
+    await asService(db, () => db.query("update drafts set status = 'ready', factcheck_status = 'pass' where id = $1", [id]));
+    await expectError(asUser(db, A, () => db.query("update drafts set status = 'approved' where id = $1", [id])), /profile check/);
+    await asService(db, () => db.query("update drafts set profile_check = 'aligned', factcheck_status = 'warn' where id = $1", [id]));
+    await expectError(asUser(db, A, () => db.query("update drafts set status = 'approved' where id = $1", [id])), /fact-check/);
+    await asService(db, () => db.query("update drafts set factcheck_status = 'pass' where id = $1", [id]));
+    await asUser(db, A, () => db.query("update drafts set status = 'approved' where id = $1", [id]));
+  });
+});
+
 describe("human-in-the-loop draft state machine", () => {
   it("new drafts cannot start approved or carry a fact-check verdict", async () => {
     await expectError(

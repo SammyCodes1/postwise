@@ -122,7 +122,7 @@ export function heuristicAlignment(
   if (d.caps >= 3 && (!havePosts || base.caps === 0)) reasons.push("shouty ALL-CAPS words");
   if (reasons.length) return { verdict: "off_tone", reason: `Sounds unlike you: ${reasons.join(", ")}.`, source: "heuristic" };
 
-  const rawWords = (draftText.toLowerCase().match(/[a-z0-9.+#]+/g) ?? []).map((w) => w.replace(/[.]+$/, ""));
+  const rawWords = (draftText.toLowerCase().match(/[a-z0-9.+#]+/g) ?? []).map((w) => w.replace(/[.]+$/, "").replace(/^#+/, ""));
   const pretty = (stem: string) => rawWords.find((w) => tokenize(w)[0] === stem) ?? stem;
   const matched = hits.slice(0, 3).map(pretty).join(", ");
   return { verdict: "aligned", reason: matched ? `Fits your profile (${matched}) and your usual tone.` : "Close to your past posts in topic and tone.", source: "heuristic" };

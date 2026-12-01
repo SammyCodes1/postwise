@@ -8,7 +8,7 @@ import { addBragAction, addCertAction, confirmFact, deleteFact, deleteSource, im
 
 export const metadata = { title: "Sources" };
 
-const typeLabel: Record<Source["type"], string> = { github: "GitHub", resume: "Resume", cert: "Certificate", manual: "Brag list", url: "Link" };
+const typeLabel: Record<Source["type"], string> = { github: "GitHub", resume: "Resume", cert: "Certificate", manual: "Brag list", url: "Link", research: "Web research" };
 
 export default async function SourcesPage({ searchParams }: PageProps<"/dashboard/sources">) {
   const f = flash(await searchParams);
@@ -113,7 +113,14 @@ export default async function SourcesPage({ searchParams }: PageProps<"/dashboar
                           </p>
                           {fact.evidence_excerpt && (
                             <p className="mt-1 truncate text-xs text-slate-500">
-                              Evidence: “{fact.evidence_excerpt}” {fact.evidence_locator && <span>· {fact.evidence_locator}</span>}
+                              Evidence: “{fact.evidence_excerpt}” {fact.evidence_locator &&
+                                (/^https?:\/\//.test(fact.evidence_locator) ? (
+                                  <a href={fact.evidence_locator} target="_blank" rel="noopener noreferrer nofollow" className="text-indigo-600 underline">
+                                    · source
+                                  </a>
+                                ) : (
+                                  <span>· {fact.evidence_locator}</span>
+                                ))}
                             </p>
                           )}
                         </div>

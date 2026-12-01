@@ -5,6 +5,7 @@ import { configured } from "@/lib/env";
 import { attempt, runAndRedirect, str } from "@/lib/flash";
 import { checkLimit } from "@/lib/plans";
 import { generateDrafts } from "@/lib/services/drafts";
+import { generateTopicDraft } from "@/lib/services/research";
 import { runDraftFactCheck } from "@/lib/services/factcheck";
 import { getLinkedInProfile, runProfileCheck } from "@/lib/services/profile";
 import { canApprove, hasProfileContent } from "@/lib/profile";
@@ -21,9 +22,9 @@ const one = (id: string) => `/dashboard/drafts/${id}`;
 /** Fact-check + profile-alignment check after every create/edit (both server-written). */
 async function factCheckOrNote(supabase: Awaited<ReturnType<typeof requireUser>>["supabase"], userId: string, id: string) {
   if (!configured.serviceRole()) return " Checks need SUPABASE_SERVICE_ROLE_KEY, so they were skipped.";
+  const a = await runProfileCheck(supabase, userId, id);
   const g = await runDraftFactCheck(supabase, userId, id);
   const fc = g.factcheck_status === "pass" ? " Fact-check passed." : g.factcheck_status === "warn" ? " Some claims need proof." : " A claim contradicts your sources.";
-  const a = await runProfileCheck(supabase, userId, id);
   const pc = !a ? " Import your LinkedIn profile to run the profile check." : a.verdict === "aligned" ? " Fits your profile." : a.verdict === "off_topic" ? ` Off-topic for your profile: ${a.reason}` : ` Off-tone for your profile: ${a.reason}`;
   return fc + pc;
 }
@@ -35,6 +36,17 @@ export async function generateAction(fd: FormData) {
     if (!r.ok) throw new Error(r.freshAnglePrompt);
     return `Drafted 2 variants on "${r.topic}". Pick one, edit, then approve.`;
   });
+}
+
+/** "Draft from a topic": research the exact topic on the web, then draft about it only. */
+export async function generateTopicAction(fd: FormData) {
+  const topic = str(fd, "topic");
+  const r = await attempt(`${LIST}?topic=${encodeURIComponent(topic.slice(0, 200))}#topic`, async () => {
+    const { supabase, profile } = await requireUser();
+    return generateTopicDraft(supabase, profile, topic);
+  });
+  const note = r.warnings.length ? ` Heads-up: ${r.warnings[0]}.` : "";
+  redirect(`${one(r.draftIds[0])}?ok=${encodeURIComponent(`Researched "${r.topic}" (${r.findings} sourced findings) and drafted ${r.draftIds.length} variant${r.draftIds.length === 1 ? "" : "s"}. Check the sources, then approve.${note}`.slice(0, 300))}`);
 }
 
 export async function createManualDraft(fd: FormData) {

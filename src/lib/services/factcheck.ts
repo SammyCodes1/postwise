@@ -7,6 +7,7 @@ import { createAdminClient } from "../supabase/admin";
 import { gate } from "../factcheck/gate";
 import {
   applyDeterministicOverride,
+  applyResearchScope,
   extractFactTags,
   factEvidence,
   heuristicExtractClaims,
@@ -21,7 +22,7 @@ import { keywordOverlap } from "../text";
 
 export async function loadFactContext(supabase: SupabaseClient, userId: string) {
   const [{ data: facts }, { data: sources }] = await Promise.all([
-    supabase.from("source_facts").select("id, fact_text, fact_type, evidence_excerpt, evidence_locator, user_confirmed, source_id").eq("user_id", userId),
+    supabase.from("source_facts").select("id, fact_text, fact_type, evidence_excerpt, evidence_locator, user_confirmed, source_id, origin, source_url").eq("user_id", userId),
     supabase.from("sources").select("id, type, title, uri").eq("user_id", userId),
   ]);
   const factRows = (facts ?? []) as (FactRef & { source_id: string })[];
@@ -99,7 +100,7 @@ export async function checkText(
       out.push(heuristicVerify(c, facts, ctx));
     }
   }
-  return out;
+  return out.map((c) => applyResearchScope(c, facts));
 }
 
 /** Run the full fact-check for a draft and persist claims + gate (server-only writes). */

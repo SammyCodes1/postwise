@@ -58,14 +58,14 @@ export async function generateDrafts(supabase: SupabaseClient, profile: Profile,
   const [{ data: pillars }, { data: formats }, { data: facts }, { data: voice }, liProfile] = await Promise.all([
     supabase.from("pillars").select("*").eq("user_id", profile.id).eq("active", true),
     supabase.from("formats").select("*").eq("requires_media", false),
-    supabase.from("source_facts").select("id, fact_text, fact_type").eq("user_id", profile.id).order("user_confirmed", { ascending: false }).limit(200),
+    supabase.from("source_facts").select("id, fact_text, fact_type, origin, source_url").eq("user_id", profile.id).order("user_confirmed", { ascending: false }).limit(200),
     supabase.from("voice_profiles").select("*").eq("user_id", profile.id).maybeSingle(),
     getLinkedInProfile(supabase, profile.id),
   ]);
   const P = (pillars ?? []) as Pillar[];
   const F = (formats ?? []) as Format[];
   if (P.length === 0) throw new Error("Add at least one content pillar first (Voice → Pillars).");
-  const allFacts = (facts ?? []) as { id: string; fact_text: string; fact_type: string }[];
+  const allFacts = (facts ?? []) as { id: string; fact_text: string; fact_type: string; origin?: string; source_url?: string | null }[];
 
   // 1) Ideas -> candidates
   let ideas: Idea[];
@@ -163,8 +163,8 @@ export async function generateDrafts(supabase: SupabaseClient, profile: Profile,
 
   // The prompt-local [F#] citations become stable fact ids for the checker
   for (const [i, d] of (inserted ?? []).entries()) {
-    await runDraftFactCheck(supabase, profile.id, d.id, { citedFactIds: variants[i]?.cited ?? [] });
     await runProfileCheck(supabase, profile.id, d.id);
+    await runDraftFactCheck(supabase, profile.id, d.id, { citedFactIds: variants[i]?.cited ?? [] });
   }
   return { ok: true as const, draftIds: (inserted ?? []).map((d) => d.id), topic: cand.topicText };
 }

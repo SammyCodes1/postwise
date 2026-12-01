@@ -8,6 +8,8 @@ export type FactRef = {
   evidence_excerpt: string | null;
   evidence_locator: string | null;
   user_confirmed: boolean;
+  origin?: "user" | "research";
+  source_url?: string | null;
 };
 
 export type CheckedClaim = {

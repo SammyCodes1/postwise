@@ -21,6 +21,7 @@ You add sources: GitHub repos, your résumé or notes, links. Postwise breaks th
 | Onboarding | Consent, **LinkedIn profile import** (data export .zip/CSVs or paste), pillars, timezone, daily cap, banned words, voice samples → **style card** |
 | Profile check | Every draft is checked against your imported headline, About, usual topics and past posts → **aligned / off-topic / off-tone** with a reason (OpenAI, or an offline heuristic) |
 | Sources | GitHub repo import (public API), PDF/text résumé upload, notes, links → `source_facts` with evidence + embeddings |
+| Draft from a topic | Name one topic → web research (OpenAI Responses API `web_search`) → 3–6 findings saved with their links → 2 variants about that topic only; sources listed on the draft page; same profile check + fact-check gates |
 | Drafts | Generated from facts with `[F#]` citations; rotation rules (14-day topic memory, cosine ≥ 0.85 blocked, ≤ 2 per format in 7 days, no repeated pillar+format back-to-back); A/B hook variants; edit history |
 | Fact-check | Claim extraction → evidence match → verdicts (supported / unsupported / contradicted) + deterministic overrides; review UI to fix, cite or remove claims |
 | LinkedIn | Connect (w_member_social), publish now, image upload, encrypted tokens, reconnect reminders at day 50/57 |
@@ -96,6 +97,7 @@ npx supabase db push
 | `20261130000004_storage.sql` | Private `sources` and `media` buckets with owner-only policies |
 | `20261130000005_scheduler_cron.sql` | `pg_cron` jobs that call the app (publish-due every minute, daily housekeeping) |
 | `20261201000001_linkedin_profile_alignment.sql` | `linkedin_profiles` (owner-only RLS), draft profile-check columns, updated draft trigger (approve needs fact-check pass + profile aligned; edits clear both) |
+| `20261201000002_topic_research.sql` | `research` sources and `finding` facts (URL required, server-written only), `drafts.research_source_id` (own sources only), `research` usage kind |
 
 Then tell the scheduler where the app lives. Run this in **SQL Editor**, using your real deployed URL and the same value as `CRON_SECRET`:
 
@@ -148,7 +150,8 @@ $b = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]:
 | `TOKEN_ENCRYPTION_KEY` | command above | for LinkedIn connect |
 | `CRON_SECRET` | command above; also stored in Vault (step 2) | for scheduler |
 | `OPENAI_API_KEY` | https://platform.openai.com/api-keys (see step 5 below) | optional; offline heuristics otherwise |
-| `OPENAI_MODEL` / `OPENAI_MODEL_STRONG` / `OPENAI_EMBED_MODEL` | defaults: `gpt-4o-mini`, same as `OPENAI_MODEL`, `text-embedding-3-small` | optional |
+| `OPENAI_MODEL` / `OPENAI_MODEL_STRONG` / `OPENAI_EMBED_MODEL` | defaults: `gpt-6-luna`, same as `OPENAI_MODEL`, `text-embedding-3-small` | optional |
+| `OPENAI_RESEARCH_MODEL` | default `gpt-6-luna`; any model that supports the Responses API `web_search` tool | optional (topic research) |
 | `GITHUB_TOKEN` | fine-grained token, public repos read-only | optional (higher rate limit) |
 | `PAYSTACK_SECRET_KEY` | Paystack → Settings → API Keys & Webhooks (use `sk_test_...` first) | for billing |
 | `PAYSTACK_PLAN_CREATOR` / `PAYSTACK_PLAN_PRO` | Paystack → Products → Plans → create monthly plans → copy `PLN_...` codes | for billing |
@@ -157,7 +160,9 @@ $b = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]:
 
 ### 5. OpenAI (optional)
 
-Without a key everything still works with offline heuristics (style card, claim checks, topics, profile check, comment labels). AI drafting, screenshot reading and AI replies need a key.
+Without a key everything still works with offline heuristics (style card, claim checks, topics, profile check, comment labels). AI drafting, **topic research**, screenshot reading and AI replies need a key. Without a key, "Draft from a topic" says research needs a key. It never makes facts up.
+
+Topic research uses the Responses API with the hosted `web_search` tool. Web search is billed per tool call on top of tokens, so research runs are capped per plan (Free 2, Creator 20, Pro 60 a week).
 
 1. Sign in at https://platform.openai.com → **Settings → Billing**: add a payment method and a small monthly budget limit (e.g. $10).
 2. **API keys** (https://platform.openai.com/api-keys) → **Create new secret key** → name it `postwise` → copy it once.
@@ -165,7 +170,7 @@ Without a key everything still works with offline heuristics (style card, claim 
 
    ```powershell
    notepad .env.local
-   # set:  OPENAI_API_KEY=sk-...   (leave OPENAI_MODEL=gpt-4o-mini unless you want another model)
+   # set:  OPENAI_API_KEY=sk-...   (leave OPENAI_MODEL / OPENAI_RESEARCH_MODEL at gpt-6-luna unless you want another model)
    ```
 4. Restart `npm run dev`. **Settings → Server configuration** should show OpenAI as configured.
 

@@ -1,6 +1,7 @@
 import "server-only";
 import { env, configured, NotConfiguredError } from "../env";
 import { EMBED_DIM } from "../embeddings";
+import { parseResearch, researchPrompt, type ResearchResult, type ResponsesPayload } from "../research";
 
 // Thin OpenAI REST client (Chat Completions + Embeddings). API data is not used
 // for training by default. No key -> callers fall back to offline heuristics.
@@ -9,9 +10,9 @@ const BASE = "https://api.openai.com/v1";
 type Img = { mimeType: string; base64: string };
 type GenOpts = { system: string; prompt: string; strong?: boolean; temperature?: number; images?: Img[] };
 
-/** Reasoning-style models reject a custom temperature. */
+/** Only the older non-reasoning chat models accept a custom temperature (gpt-5+, gpt-6+ and o-series are reasoning models). */
 export function supportsTemperature(model: string): boolean {
-  return !/^(o\d|gpt-5)/i.test(model);
+  return /^(gpt-4|gpt-3\.5)/i.test(model);
 }
 
 async function chat(opts: GenOpts, json: boolean): Promise<string> {
@@ -62,4 +63,29 @@ export async function embed(text: string): Promise<number[] | null> {
   if (!v || v.length !== EMBED_DIM) return null;
   const n = Math.sqrt(v.reduce((s, x) => s + x * x, 0));
   return n ? v.map((x) => x / n) : v;
+}
+
+/**
+ * Research a topic with the Responses API hosted web_search tool (search is required).
+ * Returns only findings whose URL came back from the search itself.
+ */
+export async function researchTopic(topic: string, fetchImpl: typeof fetch = fetch): Promise<ResearchResult & { model: string }> {
+  if (!configured.ai()) throw new NotConfiguredError("OpenAI (topic research)");
+  const model = env.openaiResearchModel();
+  const body: Record<string, unknown> = {
+    model,
+    input: researchPrompt(topic),
+    tools: [{ type: "web_search", search_context_size: "medium" }],
+    tool_choice: "required",
+    include: ["web_search_call.action.sources"],
+  };
+  if (/^(gpt-5|gpt-6|o\d)/i.test(model)) body.reasoning = { effort: "low" };
+  const res = await fetchImpl(`${BASE}/responses`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.openaiKey()}` },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`OpenAI research request failed (${res.status})`);
+  const data = (await res.json()) as ResponsesPayload;
+  return { ...parseResearch(data), model };
 }

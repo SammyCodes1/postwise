@@ -15,9 +15,12 @@ export const env = {
   linkedinApiVersion: () => process.env.LINKEDIN_API_VERSION || "202611",
   tokenKey: () => process.env.TOKEN_ENCRYPTION_KEY ?? "",
   openaiKey: () => process.env.OPENAI_API_KEY ?? "",
-  openaiModel: () => process.env.OPENAI_MODEL || "gpt-4o-mini",
+  // gpt-4o-mini shuts down on 2027-01-14; OpenAI names gpt-6-luna as its replacement.
+  openaiModel: () => process.env.OPENAI_MODEL || "gpt-6-luna",
   // Optional stronger model for drafting; defaults to OPENAI_MODEL.
-  openaiModelStrong: () => process.env.OPENAI_MODEL_STRONG || process.env.OPENAI_MODEL || "gpt-4o-mini",
+  openaiModelStrong: () => process.env.OPENAI_MODEL_STRONG || process.env.OPENAI_MODEL || "gpt-6-luna",
+  // Model for topic research with the Responses API web_search tool (must support web_search).
+  openaiResearchModel: () => process.env.OPENAI_RESEARCH_MODEL || "gpt-6-luna",
   openaiEmbedModel: () => process.env.OPENAI_EMBED_MODEL || "text-embedding-3-small",
   githubToken: () => process.env.GITHUB_TOKEN ?? "",
   cronSecret: () => process.env.CRON_SECRET ?? "",

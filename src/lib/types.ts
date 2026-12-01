@@ -32,6 +32,7 @@ export type Draft = {
   profile_check: "aligned" | "off_topic" | "off_tone" | null;
   profile_check_reason: string | null;
   profile_checked_at: string | null;
+  research_source_id: string | null;
   approved_at: string | null;
   scheduled_for: string | null;
   last_error: string | null;
@@ -53,7 +54,7 @@ export type Claim = {
 
 export type Source = {
   id: string;
-  type: "github" | "resume" | "cert" | "manual" | "url";
+  type: "github" | "resume" | "cert" | "manual" | "url" | "research";
   title: string;
   uri: string | null;
   storage_path: string | null;

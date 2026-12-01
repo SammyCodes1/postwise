@@ -7,7 +7,7 @@ import { flash } from "@/lib/page";
 import { getAppSession } from "@/lib/session";
 import { formatInTz } from "@/lib/time";
 import type { Draft, Format, Pillar } from "@/lib/types";
-import { createManualDraft, generateAction } from "./actions";
+import { createManualDraft, generateAction, generateTopicAction } from "./actions";
 
 export const metadata = { title: "Drafts" };
 
@@ -19,7 +19,9 @@ const GROUPS: { title: string; statuses: Draft["status"][] }[] = [
 ];
 
 export default async function DraftsPage({ searchParams }: PageProps<"/dashboard/drafts">) {
-  const f = flash(await searchParams);
+  const sp = await searchParams;
+  const f = flash(sp);
+  const topicPrefill = typeof sp.topic === "string" ? sp.topic.slice(0, 200) : "";
   const s = await getAppSession();
   let drafts: Draft[] = [];
   let pillars: Pillar[] = [];
@@ -55,6 +57,36 @@ export default async function DraftsPage({ searchParams }: PageProps<"/dashboard
         </div>
       )}
       <div className="grid gap-4 lg:grid-cols-2">
+        <div id="topic" className="scroll-mt-20 lg:col-span-2">
+          <Card
+            title="Draft from a topic"
+            description="Name one specific topic. Postwise researches it on the web, saves the findings with their links, and writes 2 variants about that topic only, in your voice. Every draft still goes through the profile check and the fact-check before you can approve it."
+          >
+            {!configured.ai() && (
+              <div className="mb-3">
+                <Notice kind="warning">
+                  Topic research needs OPENAI_API_KEY (web search). Without it Postwise won&apos;t research or invent facts.{" "}
+                  {s.mode === "preview" && (
+                    <Link href="/dashboard/drafts/sample-researched" className="underline">
+                      See a sample researched draft
+                    </Link>
+                  )}
+                </Notice>
+              </div>
+            )}
+            <form action={generateTopicAction} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <div className="flex-1">
+                <Field label="Topic" hint="Be specific, e.g. a release, a trend, a tool or a question your audience asks.">
+                  <input name="topic" className={input} defaultValue={topicPrefill} required minLength={4} maxLength={200} placeholder="What PostgreSQL 18's asynchronous I/O means for backend developers" />
+                </Field>
+              </div>
+              <SubmitButton className={`${btn.primary} sm:mb-6`} pendingText="Researching and drafting…">
+                Research and draft
+              </SubmitButton>
+            </form>
+            <p className="text-xs text-slate-500">Uses 1 research run from your weekly allowance. Findings are saved under Sources as &quot;Research&quot; and are never marked as confirmed by you.</p>
+          </Card>
+        </div>
         <Card title="Get today's idea" description="Postwise picks a pillar, format and topic with the rotation rules, then writes 2 variants in your voice.">
           {!configured.ai() && (
             <div className="mb-3">

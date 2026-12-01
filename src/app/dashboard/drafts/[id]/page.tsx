@@ -8,7 +8,7 @@ import { buildPlainText } from "@/lib/linkedin/text";
 import { flash } from "@/lib/page";
 import { planOf, type PlanId } from "@/lib/plans";
 import { canApprove as approvalGate, hasProfileContent } from "@/lib/profile";
-import { SAMPLE_IDS, sampleDraft } from "@/lib/sample";
+import { SAMPLE_IDS, sampleDraft, type DraftResearch } from "@/lib/sample";
 import { getLinkedInProfile } from "@/lib/services/profile";
 import { latestSnapshot } from "@/lib/reports";
 import { suggestSlots } from "@/lib/schedule";
@@ -41,8 +41,8 @@ export default async function DraftPage({ params, searchParams }: PageProps<"/da
   const f = flash(await searchParams);
   const s = await getAppSession();
   if (s.mode === "preview") {
-    const { draft, claims } = sampleDraft(id);
-    return <DraftView f={f} d={draft} claims={claims} tz="Africa/Lagos" planKey="free" connected={false} paused={false} imageUrl={null} slots={suggestSlots([], "Africa/Lagos")} hasProfile preview />;
+    const { draft, claims, research } = sampleDraft(id);
+    return <DraftView f={f} d={draft} claims={claims} research={research} tz="Africa/Lagos" planKey="free" connected={false} paused={false} imageUrl={null} slots={suggestSlots([], "Africa/Lagos")} hasProfile preview />;
   }
   const { data } = await s.supabase.from("drafts").select("*").eq("id", id).maybeSingle();
   if (!data) notFound();
@@ -53,6 +53,14 @@ export default async function DraftPage({ params, searchParams }: PageProps<"/da
     s.supabase.from("publications").select("published_at, stats_snapshots(checkpoint, impressions)").eq("user_id", s.user.id).is("error", null).limit(100),
     getLinkedInProfile(s.supabase, s.user.id),
   ]);
+  let research: DraftResearch | null = null;
+  if (d.research_source_id) {
+    const [{ data: src }, { data: rf }] = await Promise.all([
+      s.supabase.from("sources").select("title, created_at").eq("id", d.research_source_id).maybeSingle(),
+      s.supabase.from("source_facts").select("id, fact_text, source_url, source_title, evidence_excerpt").eq("source_id", d.research_source_id).order("created_at"),
+    ]);
+    if (src) research = { topic: d.topic_text ?? String(src.title).replace(/^Research: /, ""), createdAt: src.created_at, facts: (rf ?? []) as DraftResearch["facts"] };
+  }
   const tz = s.profile.timezone;
   const imageUrl = d.media_path ? ((await s.supabase.storage.from("media").createSignedUrl(d.media_path, 600)).data?.signedUrl ?? null) : null;
   type PerfRow = { published_at: string; stats_snapshots: { checkpoint: string; impressions: number | null }[] };
@@ -64,6 +72,7 @@ export default async function DraftPage({ params, searchParams }: PageProps<"/da
       f={f}
       d={d}
       claims={(claimRows ?? []) as Claim[]}
+      research={research}
       tz={tz}
       planKey={s.profile.plan}
       connected={conn?.status === "active"}
@@ -79,6 +88,7 @@ function DraftView({
   f,
   d,
   claims,
+  research = null,
   tz,
   planKey,
   connected,
@@ -91,6 +101,7 @@ function DraftView({
   f: { ok?: string; error?: string };
   d: Draft;
   claims: Claim[];
+  research?: DraftResearch | null;
   tz: string;
   planKey: PlanId;
   connected: boolean;
@@ -312,7 +323,7 @@ function DraftView({
           </Card>
         </div>
 
-        <div className="xl:col-span-2">
+        <div className="space-y-4 xl:col-span-2">
           <Card
             title="Checks"
             description="Every claim is checked against your sources, and the post is checked against your LinkedIn profile. Approve needs both: fact-check all clear and profile aligned."
@@ -356,6 +367,14 @@ function DraftView({
                       </div>
                       {c.explanation && <p className="mt-1 text-xs text-slate-600">{c.explanation}</p>}
                       {c.evidence_excerpt && <p className="mt-1 text-xs italic text-slate-500">Evidence: “{c.evidence_excerpt}”</p>}
+                      {research?.facts
+                        .filter((rf) => c.source_fact_ids.includes(rf.id))
+                        .slice(0, 1)
+                        .map((rf) => (
+                          <a key={rf.id} href={rf.source_url} target="_blank" rel="noopener noreferrer nofollow" className="mt-1 inline-block text-xs text-indigo-600 underline">
+                            Source: {hostOf(rf.source_url)} [{research.facts.indexOf(rf) + 1}]
+                          </a>
+                        ))}
                     </li>
                   );
                 })}
@@ -369,8 +388,42 @@ function DraftView({
               and re-check.
             </p>
           </Card>
+          {research && (
+            <Card
+              title="Research sources"
+              description={`Web findings for "${research.topic}", researched ${formatInTz(research.createdAt, tz)} (${tz}). The fact-check verifies claims against these; they can never prove things about you.`}
+            >
+              {research.facts.length === 0 ? (
+                <p className="text-sm text-slate-500">No findings were saved for this research run.</p>
+              ) : (
+                <ol className="space-y-3">
+                  {research.facts.map((rf, i) => (
+                    <li key={rf.id} className="flex gap-3 text-sm">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-medium text-indigo-700">{i + 1}</span>
+                      <div className="min-w-0">
+                        <p className="text-slate-900">{rf.fact_text}</p>
+                        <a href={rf.source_url} target="_blank" rel="noopener noreferrer nofollow" className="block truncate text-xs text-indigo-600 underline">
+                          {rf.source_title ? `${rf.source_title} · ` : ""}
+                          {hostOf(rf.source_url)}
+                        </a>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              <p className="mt-3 text-xs text-slate-500">Researched facts aren&apos;t confirmed by you. Open the links before approving.</p>
+            </Card>
+          )}
         </div>
       </div>
     </>
   );
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
 }
